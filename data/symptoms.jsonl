@@ -1,0 +1,4 @@
+{"patientId":"P001","reportId":"REP-943a21ef-150d-4604-95d9-f71ca69b6665","timeStamp":"2026-11-28T16:08:14.6938521","rigidityLevel":2,"tremorLevel":3,"medicationTaken":true,"freezingEpisodes":false}
+{"patientId":"P001","reportId":"REP-0b21f929-38ac-4e7b-8b99-0bd55048a5a5","timeStamp":"2026-11-28T16:08:14.7348365","rigidityLevel":2,"tremorLevel":3,"medicationTaken":true,"freezingEpisodes":false}
+{"patientId":"P001","reportId":"REP-608eaf11-b648-4299-a783-e2e07aea8089","timeStamp":"2026-11-28T16:08:18.9184909","rigidityLevel":4,"tremorLevel":4,"medicationTaken":true,"freezingEpisodes":true}
+{"patientId":"P001","reportId":"REP-0b3e368e-02f3-4ea7-9cc9-79382158266e","timeStamp":"2026-11-28T16:08:22.5262095","rigidityLevel":2,"tremorLevel":2,"medicationTaken":true,"freezingEpisodes":true}

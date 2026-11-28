@@ -13,6 +13,8 @@ import java.net.Socket;
 import patient.*;
 import java.util.List;
 
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Alert;
 
 public class Bridge {
     private final WebEngine webEngine;
@@ -135,6 +137,9 @@ public class Bridge {
                 out.println(MessageCodec.encode(reportMsg));
 
                 String rawResp = in.readLine();
+                if (rawResp == null) {
+                    throw new java.io.IOException("Server closed connection");
+                }
                 Message resp = MessageCodec.decode(rawResp);
 
                 boolean saved = "RECORDED".equalsIgnoreCase(resp.getStatus())
@@ -146,6 +151,7 @@ public class Bridge {
 
             } catch (Exception e) {
                 e.printStackTrace();
+                showServerDisconnectedAlert();
                 Platform.runLater(() -> webEngine.executeScript("onReportResult(false);"));
             }
         }).start();
@@ -273,10 +279,17 @@ public class Bridge {
                 source.disconnect();
                 monitoringConnection.close();
 
+                if (activeController.getEndReason() == MonitoringSessionController.EndReason.CONNECTIONLOST) {
+                    showServerDisconnectedAlert();
+                }
+
                 String finalStatus = activeController.getSessionInfo().getStatus().name();
                 Platform.runLater(() -> {
                     webEngine.executeScript(String.format("onCaptureFinished('%s', '%s');", sessionId, finalStatus));
                 });
+                source.disconnect();
+                monitoringConnection.close();
+
 
             } catch (Exception e) {
                 e.printStackTrace();
@@ -402,4 +415,13 @@ public class Bridge {
             }
         }).start();
     }
-}
+
+    private void showServerDisconnectedAlert() {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(AlertType.ERROR);
+            alert.setTitle("Servidor desconectado");
+            alert.setHeaderText("Se ha perdido la conexión con el servidor");
+            alert.setContentText("El servidor se ha desconectado y no es posible guardar tus datos en este momento. Por favor, contacta con el administrador e inténtalo de nuevo más tarde.");
+            alert.showAndWait();
+        });
+    }}
