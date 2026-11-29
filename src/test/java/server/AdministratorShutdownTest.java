@@ -45,7 +45,7 @@ class AdministratorShutdownTest {
             Patient patient = new Patient("P001", "Synthetic patient", null, null, null);
             repository.savePatient(patient);
             SessionInfo session = new SessionInfo(
-                    "SES-shutdown-test", patient.getPatientId(), LocalDateTime.now(), 100, new int[]{0, 1, 2, 3});
+                    "SES-shutdown-test", patient.getPatientId(), LocalDateTime.now(), 1000, new int[]{0, 4});
             recording = Path.of(signalStore.openRecording(session, patient));
 
             handler = new ClientHandler(handlerSocket, repository, signalStore, registry);
@@ -84,7 +84,7 @@ class AdministratorShutdownTest {
                     "Client handler should finish after its socket is closed");
             assertEquals(0, registry.getActiveClientCount(), "Disconnected handler should unregister itself");
 
-            assertTrue(Files.readString(recording, StandardCharsets.UTF_8).contains("nSeq,t_s,EMG,ACC_X,ACC_Y,ACC_Z"),
+            assertTrue(Files.readString(recording, StandardCharsets.UTF_8).contains("nSeq,t_s,EMG,ACC"),
                     "Shutdown should flush and close the active signal recording");
             Files.delete(recording);
             assertFalse(Files.exists(recording), "Closed signal file should be releasable after shutdown");

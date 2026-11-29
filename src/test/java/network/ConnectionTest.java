@@ -59,7 +59,7 @@ public class ConnectionTest {
         }
     }
 
-    // Hace LOGIN igual que PatientApp y devuelve el token
+    // Hace LOGIN como cliente paciente y devuelve el token
     private String login(ServerConnection conn, String patientId) throws Exception {
         Message login = new Message("LOGIN", "req-login-" + patientId);
         login.setPatientId(patientId);

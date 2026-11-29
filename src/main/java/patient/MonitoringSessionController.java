@@ -10,8 +10,7 @@ import common.Message;
 
 
 import java.time.LocalDateTime;
-//Esta clase funciona con un hilo aparte para que el hilo principal de PatientApp quede libre esperando a que el paciente
-//pulse ENTER para parar.
+//La adquisición se ejecuta en segundo plano para que la interfaz del paciente siga respondiendo.
 
 //El ciclo de esta clase es:
 //1.Arranca el dispositivo
@@ -79,7 +78,7 @@ public class MonitoringSessionController implements Runnable {
             //Bucle principal: leer un bloque, enviarlo y repetir hasta tener todas las muestras previstas
             while (collectedSamples < totalExpectedSamples) {
                 //1) ¿Ha pedido el paciente parar? Se comprueba al inicio de cada vuelta (como mucho tarda un bloque, ~100 ms, en reaccionar)
-                if (cancelRequested || Thread.currentThread().isInterrupted()) {   //isInterrupted: por si PatientApp interrumpe el hilo al cerrarse
+                if (cancelRequested || Thread.currentThread().isInterrupted()) {
                     reason = EndReason.USER;
                     break;
                 }
@@ -148,7 +147,7 @@ public class MonitoringSessionController implements Runnable {
     //Cierre controlado: parar el dispositivo, cerrar la sesion y avisar al servidor
     private void finish(EndReason reason) {
         signalSource.stopAcquisition();   //para el envio de muestras de la placa pero mantiene el Bluetooth abierto para otra sesion
-        this.endReason = reason;          //se guarda para que PatientApp pueda consultar como termino (getEndReason)
+        this.endReason = reason;
 
         LocalDateTime end = LocalDateTime.now();   //hora de fin de la sesion
         if (info.getStartTime() == null) {
@@ -175,7 +174,7 @@ public class MonitoringSessionController implements Runnable {
         }
 
         System.out.println("[Monitoring] Session finished: " + reason + " (" + info.getStatus() + ")");
-        running = false;   //ultimo paso: a partir de aqui isRunning() devuelve false y PatientApp sabe que el hilo ha terminado
+        running = false;
     }
 
     //Genera ids de peticion unicos dentro de la sesion, ej. "SES-3f2a...-1", "SES-3f2a...-2"...
@@ -200,9 +199,8 @@ public class MonitoringSessionController implements Runnable {
         return endReason;
     }
 
-    //¿sigue en ejecucion? PatientApp lo puede usar para esperar a que termine la grabacion
+    //¿Sigue en ejecución? La GUI lo consulta para gestionar el botón de captura.
     public boolean isRunning() {
         return running;
     }
 }
-

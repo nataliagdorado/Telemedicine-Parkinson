@@ -17,7 +17,6 @@ import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Alert;
 
 public class Bridge {
-    private static final int PATIENT_GUI_SAMPLING_RATE_HZ = 100;
     private final WebEngine webEngine;
     private static final String SERVER_HOST = Config.get("server.ip", "127.0.0.1");
     private static final int SERVER_PORT = Config.getInt("server.port", 9000);
@@ -217,10 +216,7 @@ public class Bridge {
 
 
 
-    /*TODO DEJAR FIJA LA SAMPLING RATE--> Hacer de la misma manera que los canales */
-    //Lectura de los parámetros al principio, fuera del hilo asi quedan fijados antes de empezar
-    //Son final por que el thread es tipo lambda y java solo deja usar variables que no sambian despues
-    public void startSignalCapture(int samplingRateHz, int durationSeconds, String trialNotes) {
+    public void startSignalCapture(int durationSeconds, String trialNotes) {
         if (activeController != null && activeController.isRunning()) {
             return;
         }
@@ -236,10 +232,20 @@ public class Bridge {
             System.out.println("[Bridge] Invalid bitalino.channels in config.properties, using 0,4");
             channels = new int[]{0, 4};
         }
+        if (channels.length != 2) {
+            Platform.runLater(() -> webEngine.executeScript(
+                    "onCaptureError('bitalino.channels must contain exactly two channels');"));
+            return;
+        }
         final int[] activeChannels = channels;   // final: se usa dentro del hilo (lambda) de abajo
 
 
         new Thread(() -> {
+            String sourceType = Config.get("signal.source", "simulated");
+            String mac = Config.get("bitalino.mac", "00:21:08:35:15:00");
+            SignalSource source = "bitalino".equalsIgnoreCase(sourceType)
+                    ? new BitalinoSignalSource()
+                    : new SimulatedSignalSource();
             try {
                 monitoringConnection = new ServerConnection();
                 monitoringConnection.connect();
@@ -247,11 +253,19 @@ public class Bridge {
                 Message hello = new Message("HELLO", "req-mon-hello");
                 monitoringConnection.send(hello);
 
+                if (!source.connect(mac, rate)) {
+                    Platform.runLater(() -> webEngine.executeScript(
+                            String.format("onCaptureError('Could not connect to BITalino (%s)');", mac)
+                    ));
+                    monitoringConnection.close();
+                    return;
+                }
+
                 Message startMsg = new Message("START_MONITORING", "req-start-" + System.currentTimeMillis());
                 startMsg.setPatientId(this.currentUserId);
                 startMsg.addData("sessionToken", this.currentToken);
-                startMsg.addData("samplingRateHz", PATIENT_GUI_SAMPLING_RATE_HZ);
-                startMsg.addData("channels", List.of(0, 1, 2, 3));
+                startMsg.addData("samplingRateHz", rate);
+                startMsg.addData("channels", java.util.Arrays.stream(activeChannels).boxed().toList());
                 if (trialNotes != null && !trialNotes.isBlank()) {
                     startMsg.addData("notes", trialNotes.trim());   // la nota la guarda el servidor
                 }
@@ -260,24 +274,12 @@ public class Bridge {
                 if ("ERROR".equalsIgnoreCase(startResp.getType())) {
                     String err = startResp.getData() != null ? String.valueOf(startResp.getData().get("error")) : "Server rejected session";
                     Platform.runLater(() -> webEngine.executeScript(String.format("onCaptureError('%s');", err)));
+                    source.disconnect();
+                    monitoringConnection.close();
                     return;
                 }
 
                 String sessionId = String.valueOf(startResp.getData().get("sessionId"));
-
-                String sourceType = Config.get("signal.source", "simulated");
-                String mac = Config.get("bitalino.mac", "00:21:08:35:15:00");
-                SignalSource source = "bitalino".equalsIgnoreCase(sourceType)
-                        ? new BitalinoSignalSource()
-                        : new SimulatedSignalSource();
-
-                if (!source.connect(mac, PATIENT_GUI_SAMPLING_RATE_HZ)) {
-                    Platform.runLater(() -> webEngine.executeScript(
-                            String.format("onCaptureError('Could not connect to BITalino (%s)');", mac)
-                    ));
-                    monitoringConnection.close();
-                    return;
-                }
 
                 activeController = new MonitoringSessionController(
                         source,
@@ -295,7 +297,7 @@ public class Bridge {
 
                 Platform.runLater(() -> {
                     webEngine.executeScript(String.format("onCaptureStarted('%s', %d, %d);",
-                            sessionId, PATIENT_GUI_SAMPLING_RATE_HZ, durationSeconds));
+                            sessionId, rate, durationSeconds));
                 });
 
                 recordingThread.join();
@@ -316,6 +318,10 @@ public class Bridge {
 
 
             } catch (Exception e) {
+                source.disconnect();
+                if (monitoringConnection != null) {
+                    monitoringConnection.close();
+                }
                 e.printStackTrace();
                 Platform.runLater(() -> webEngine.executeScript("onCaptureError('Connection failed during monitoring');"));
             }

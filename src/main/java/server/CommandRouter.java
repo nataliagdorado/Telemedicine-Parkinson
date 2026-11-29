@@ -730,7 +730,7 @@ public class CommandRouter {
         Message error = new Message("ERROR", requestId);
         error.setStatus("FAILED");
         error.addData("code", code.name());   // codigo fijo, documentado en el protocolo
-        error.addData("error", detail);       // texto para la persona: PatientApp lo muestra tal cual
+        error.addData("error", detail);
         return error;
     }
 
