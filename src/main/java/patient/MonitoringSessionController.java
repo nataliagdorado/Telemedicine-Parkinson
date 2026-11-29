@@ -129,9 +129,7 @@ public class MonitoringSessionController implements Runnable {
         msg.addData("samplingRateHz", samplingRateHz);   //referencia temporal: necesaria para convertir numero de muestra en segundos
         msg.addData("units", UNITS);                     //unidades de los valores (requisito: los datos deben indicar sus unidades)
         msg.addData("emg", block.getEmgSamples());       //canal A1: EMG (rigidez muscular)
-        msg.addData("accX", block.getAccX());            //canal A2: acelerometro eje X (temblor)
-        msg.addData("accY", block.getAccY());            //canal A3: acelerometro eje Y
-        msg.addData("accZ", block.getAccZ());            //canal A4: acelerometro eje Z
+        msg.addData("acc", block.getAccSamples());       //canal A5: acelerometro de la placa, 1 eje (temblor)            //canal A4: acelerometro eje Z
 
         try {
             Message response = connection.send(msg);   //envia el JSON + '\n' y espera la respuesta del servidor (bloquea hasta recibirla)

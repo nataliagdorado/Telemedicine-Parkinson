@@ -107,12 +107,12 @@ public class BITalino {
         if (isAcquiring) {
             throw new BITalinoException(BITalinoErrorTypes.DEVICE_NOT_IDLE);
         }
-        //La aplicacion solo trabaja con 1 a 4 canales (A1-A4), todos de 10 bits
+        //Hay que permitir los canales hasta A6
         if (channels == null || channels.length < 1 || channels.length > 4) {
             throw new BITalinoException(BITalinoErrorTypes.INVALID_PARAMETER);
         }
         for (int channel : channels) {
-            if (channel < 0 || channel > 3) {   //0 = A1 ... 3 = A4
+            if (channel < 0 || channel > 5) {   // 0 = A1 ... 5 = A6
                 throw new BITalinoException(BITalinoErrorTypes.INVALID_PARAMETER);
             }
         }

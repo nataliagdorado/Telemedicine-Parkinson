@@ -34,6 +34,18 @@ class SignalProcessingTest {
         return b;
     }
 
+    /** Codifica una trama de 2 canales (4 bytes) con el formato del BITalino, CRC incluido. */
+    static byte[] encode2(int seq, int a1, int a2) {
+        byte[] b = new byte[4];
+        // bytes desde el final: b[3]=seq|crc, b[2]=digitales|primer canal alto, ...
+        b[2] = (byte) ((a1 >> 6) & 0x0F);
+        b[1] = (byte) (((a1 & 0x3F) << 2) | ((a2 >> 8) & 0x03));
+        b[0] = (byte) (a2 & 0xFF);
+        b[3] = (byte) ((seq & 0x0F) << 4);
+        b[3] |= (byte) crc(b);
+        return b;
+    }
+
     static int crc(byte[] b) {
         int x = 0;
         for (int i = 0; i < b.length; i++) {
@@ -80,6 +92,23 @@ class SignalProcessingTest {
             assertEquals(300, frames[i].analog[3]);
         }
     }
+    @Test
+    @DisplayName("2 canales (A1 EMG + A5 ACC): tramas de 4 bytes, A1 -> analog[0] y A5 -> analog[4]")
+    void decodesTwoChannelsA1andA5() throws Exception {
+        int n = 100;
+        byte[] stream = new byte[4 * n];
+        for (int i = 0; i < n; i++) {
+            System.arraycopy(encode2(i % 16, 500 + i, 1023 - i), 0, stream, 4 * i, 4);
+        }
+        Frame[] frames = deviceWith(stream, new int[]{0, 4}).read(n);
+        assertEquals(n, frames.length);
+        for (int i = 0; i < n; i++) {
+            assertEquals(i % 16, frames[i].seq, "seq de la trama " + i);
+            assertEquals(500 + i, frames[i].analog[0]);    // A1: EMG
+            assertEquals(1023 - i, frames[i].analog[4]);   // A5: acelerometro
+        }
+    }
+
     @Test
     @DisplayName("Trama con CRC incorrecto: se descarta y read() se resincroniza con la siguiente trama valida")
     void resyncAfterCorruptedFrame() throws Exception {
@@ -139,8 +168,6 @@ class SignalProcessingTest {
         }
         throw new AssertionError("no se encontro ningun byte basura");
     }
-
-
 
     @Test
     @DisplayName("Stream cerrado (read devuelve -1) lanza LOST_COMMUNICATION en vez de devolver ceros")

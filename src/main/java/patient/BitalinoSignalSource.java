@@ -12,7 +12,7 @@ import common.Config;
 //Captura las exepciones de Bitalino y la convierte en true, false o null que es lo que espera la interfaz
 //Convierte los frames en SampleBlocks que es lo que se envía al servidor
 public class BitalinoSignalSource implements SignalSource{
-    private static final int REQUIRED_CHANNELS=4;
+    private static final int REQUIRED_CHANNELS=2;
 
     private final BITalino bitalino;
     private boolean connected;
@@ -70,21 +70,16 @@ public class BitalinoSignalSource implements SignalSource{
             }
 
             List<Integer> emgSamples = new ArrayList<>(frames.length);
-            List<Integer> accX = new ArrayList<>(frames.length);
-            List<Integer> accY = new ArrayList<>(frames.length);
-            List<Integer> accZ = new ArrayList<>(frames.length);
-
+            List<Integer> accSamples = new ArrayList<>(frames.length);
             for (Frame frame : frames) {
                 // Asignación de canales según configuración de Párkinson:
                 // Canal A1 (índice 0): EMG de rigidez muscular
                 // Canales A2, A3, A4 (índices 1, 2, 3): Acelerómetro X, Y, Z
                 emgSamples.add(frame.analog[activeChannels[0]]);
-                accX.add(frame.analog[activeChannels[1]]);
-                accY.add(frame.analog[activeChannels[2]]);
-                accZ.add(frame.analog[activeChannels[3]]);
+                accSamples.add(frame.analog[activeChannels[1]]);
             }
 
-            return new SampleBlock(sessionId, emgSamples, accX, accY, accZ);
+            return new SampleBlock(sessionId, emgSamples, accSamples);
 
         } catch (BITalinoException e) {
             System.out.println("[BITalino] Read error: " + e.getType());

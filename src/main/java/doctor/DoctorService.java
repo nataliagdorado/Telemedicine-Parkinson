@@ -11,8 +11,8 @@ public class DoctorService {
     // Analiza las muestras de una sesión que ha enviado el servidor (GET_SESSION_SIGNAL).
     // Ya no lee ningún fichero: solo calcula las métricas y prepara los puntos de la gráfica
     public WaveformPayload buildWaveform(String sessionId, int samplingRateHz,
-                                         List<Integer> emg, List<Integer> accX, List<Integer> accY, List<Integer> accZ) {
-        int total = emg.size();
+                                         List<Integer> emg,List<Integer> acc ) {
+        int total = Math.min(emg.size(), acc.size());
 
         // 1. Alimentar TremorAnalyzer en bloques de 500, como hacía al leer el CSV
         patient.TremorAnalyzer analyzer = new patient.TremorAnalyzer(samplingRateHz);
@@ -20,18 +20,16 @@ public class DoctorService {
             int end = Math.min(start + 500, total);
             analyzer.addBlock(new common.SampleBlock(sessionId,
                     new ArrayList<>(emg.subList(start, end)),
-                    new ArrayList<>(accX.subList(start, end)),
-                    new ArrayList<>(accY.subList(start, end)),
-                    new ArrayList<>(accZ.subList(start, end))));
+                    new ArrayList<>(acc.subList(start, end))));
         }
 
         // 2. Reducir a unos 600 puntos para dibujar fluido en el <canvas>
         List<Integer> visualEmg = new ArrayList<>();
-        List<Integer> visualAccX = new ArrayList<>();
+        List<Integer> visualAcc = new ArrayList<>();
         int step = Math.max(1, total / 600);
         for (int i = 0; i < total; i += step) {
             visualEmg.add(emg.get(i));
-            visualAccX.add(accX.get(i));
+            visualAcc.add(acc.get(i));
         }
 
         // 3. Análisis espectral (DFT) y energético (RMS)
@@ -52,7 +50,7 @@ public class DoctorService {
 
         return new WaveformPayload(
                 MessageCodec.toJson(visualEmg),
-                MessageCodec.toJson(visualAccX),
+                MessageCodec.toJson(visualAcc),
                 total,
                 MessageCodec.toJson(metrics)
         );

@@ -17,7 +17,7 @@ public class SimulatedSignalSourceTest {
         c.setAccessible(true);
         SimulatedSignalSource s = c.newInstance(tremorHz, amplitude, disconnectAfterSeconds, false);
         s.connect("SIMULATED", 1000);
-        s.startAcquisition(new int[]{0, 1, 2, 3});
+        s.startAcquisition(new int[]{0, 4});
         return s;
     }
 
@@ -33,11 +33,11 @@ public class SimulatedSignalSourceTest {
     }
 
     @Test
-    @DisplayName("Cada bloque trae las 4 senales con el numero de muestras pedido y valores de 10 bits (0-1023)")
-    void blockHasFourSignalsInAdcRange() throws Exception {
+    @DisplayName("Cada bloque trae las 2 senales (EMG, ACC) con el numero de muestras pedido y valores de 10 bits (0-1023)")
+    void blockHasTwoSignalsInAdcRange() throws Exception {
         SampleBlock block = simulator(5, 60, 0).readBlock(100, "SES-sim");
         assertNotNull(block);
-        for (List<Integer> signal : List.of(block.getEmgSamples(), block.getAccX(), block.getAccY(), block.getAccZ())) {
+        for (List<Integer> signal : List.of(block.getEmgSamples(), block.getAccSamples())) {
             assertEquals(100, signal.size());
             for (int v : signal) {
                 assertTrue(v >= 0 && v <= 1023, "valor fuera de rango: " + v);
@@ -49,9 +49,9 @@ public class SimulatedSignalSourceTest {
     @DisplayName("El acelerometro simulado tiene su componente dominante en la frecuencia del temblor (5 Hz)")
     void accelerometerOscillatesAtTremorFrequency() throws Exception {
         SampleBlock block = simulator(5, 60, 0).readBlock(2000, "SES-sim");   //2 s a 1000 Hz
-        double at5 = magnitudeAt(block.getAccX(), 5, 1000);
-        double at2 = magnitudeAt(block.getAccX(), 2, 1000);
-        double at10 = magnitudeAt(block.getAccX(), 10, 1000);
+        double at5 = magnitudeAt(block.getAccSamples(), 5, 1000);
+        double at2 = magnitudeAt(block.getAccSamples(), 2, 1000);
+        double at10 = magnitudeAt(block.getAccSamples(), 10, 1000);
         assertTrue(at5 > 5 * at2 && at5 > 5 * at10,
                 "5 Hz=" + at5 + " 2 Hz=" + at2 + " 10 Hz=" + at10);
     }

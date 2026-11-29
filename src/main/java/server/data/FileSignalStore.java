@@ -21,8 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class FileSignalStore implements SignalStore {
     private static final DateTimeFormatter FILE_DATE = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
-    private static final String COLUMNS = "nSeq,t_s,EMG,ACC_X,ACC_Y,ACC_Z";
-
+    private static final String COLUMNS = "nSeq,t_s,EMG,ACC";
     /** Estado de una grabación abierta: su fichero y el número de la siguiente muestra.
      * Hago esta clase que lee los bloques de BITalino dentro de esta clase porque es la única que lo va a usar
      * */
@@ -40,7 +39,7 @@ public class FileSignalStore implements SignalStore {
     private final Path signalsDir;
     private final Map<String, Recording> open = new ConcurrentHashMap<>();
 
-    public FileSignalStore   (Path signalsDir) throws RepositoryException {
+    public FileSignalStore(Path signalsDir) throws RepositoryException {
         try {
             Files.createDirectories(signalsDir);
         } catch (IOException e) {
@@ -72,7 +71,7 @@ public class FileSignalStore implements SignalStore {
             writer.newLine();
             writer.write("# session=" + info.getSessionId() + "; start=" + info.getStartTime() + "; fs=" + info.getSamplingRateHz() + " Hz; channels=" + Arrays.toString(info.getChannels()));
             writer.newLine();
-            String[] columnNames = {"EMG", "ACC_X", "ACC_Y", "ACC_Z"};
+            String[] columnNames = {"EMG", "ACC"};
             int[] channels = info.getChannels();
             StringBuilder mapping = new StringBuilder("# channels:");
             for(int i = 0; i < columnNames.length && i < channels.length; i++){
@@ -82,7 +81,7 @@ public class FileSignalStore implements SignalStore {
             writer.newLine();
             writer.write("# units=" + UNITS + ": raw BITalino ADC values (0-1023), no processing applied");
             writer.newLine();
-            writer.write("# EMG(mV) = (ADC/1024 - 0.5) * 3300 / 1009 ; ACC(g) = 2*(ADC - Cmin)/(Cmax - Cmin) - 1 (Cmin, Cmax: calibration of each device)");
+            writer.write("# EMG(mV) = (ADC/1024 - 0.5) * 3300 / 1009 ; ACC(g, 1 axis) = 2*(ADC - Cmin)/(Cmax - Cmin) - 1 (Cmin, Cmax: calibration of each device)");
             writer.newLine();
             writer.write("# t_s = seconds since start (nSeq / fs); absolute time = start + t_s");
             writer.newLine();
@@ -107,10 +106,8 @@ public class FileSignalStore implements SignalStore {
         }
 
         List<Integer> emg = block.getEmgSamples();
-        List<Integer> x = block.getAccX();
-        List<Integer> y = block.getAccY();
-        List<Integer> z = block.getAccZ();
-        if (emg == null || x == null || y == null || z == null || x.size() != emg.size() || y.size() != emg.size() || z.size() != emg.size()) {
+        List<Integer> acc = block.getAccSamples();
+        if (emg == null || acc == null || acc.size() != emg.size()) {
             throw new RepositoryException("Bloque con canales de distinta longitud en la sesión " + block.getSessionId());
         }
 
@@ -120,7 +117,7 @@ public class FileSignalStore implements SignalStore {
                     long nSeq = rec.nextSample;
                     double t = (double) nSeq / rec.samplingRateHz;          // (double): evita la división entera
                     String time = String.format(Locale.ROOT, "%.3f", t);    // Locale.ROOT: punto decimal siempre
-                    rec.writer.write(nSeq + "," + time + "," + emg.get(i) + "," + x.get(i) + "," + y.get(i) + "," + z.get(i));
+                    rec.writer.write(nSeq + "," + time + "," + emg.get(i) + "," + acc.get(i));
                     rec.writer.newLine();
                     rec.nextSample++;
                 }
@@ -164,28 +161,22 @@ public class FileSignalStore implements SignalStore {
         }
 
         List<Integer> emg = new ArrayList<>();
-        List<Integer> x = new ArrayList<>();
-        List<Integer> y = new ArrayList<>();
-        List<Integer> z = new ArrayList<>();
+        List<Integer> acc = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i).trim();
             if (line.isEmpty() || line.startsWith("#") || line.equals(COLUMNS)) {
                 continue;                                       // cabecera: comentarios y nombres de columna
             }
-            String[] parts = line.split(",");                   // nSeq, t_s, EMG, ACC_X, ACC_Y, ACC_Z
+            String[] parts = line.split(",");                   // nSeq, t_s, EMG, ACC
             boolean lastLine = (i == lines.size() - 1);
             try {
-                if (parts.length != 6) {
-                    throw new NumberFormatException("expected 6 columns");
+                if (parts.length != 4) {
+                    throw new NumberFormatException("expected 4 columns");
                 }
                 int emgValue = Integer.parseInt(parts[2]);
-                int xValue = Integer.parseInt(parts[3]);
-                int yValue = Integer.parseInt(parts[4]);
-                int zValue = Integer.parseInt(parts[5]);
+                int accValue = Integer.parseInt(parts[3]);
                 emg.add(emgValue);
-                x.add(xValue);
-                y.add(yValue);
-                z.add(zValue);
+                acc.add(accValue);
             } catch (NumberFormatException e) {
                 if (lastLine) {
                     break;                                      // última línea a medio escribir: se ignora
@@ -193,7 +184,7 @@ public class FileSignalStore implements SignalStore {
                 throw new RepositoryException(file.getFileName() + ", línea " + (i + 1) + " corrupta", e);
             }
         }
-        return new SampleBlock(info.getSessionId(), emg, x, y, z);
+        return new SampleBlock(info.getSessionId(), emg, acc);
     }
 
     @Override
