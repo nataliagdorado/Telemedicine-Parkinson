@@ -221,7 +221,7 @@
 
                 <div class="device-quick-card">
                     <h3>BITalino Sensor</h3>
-                    <p>Triaxial accelerometer (ACC) and surface EMG acquisition.</p>
+                    <p>Accelerometer (ACC, 1 axis) and surface EMG acquisition.</p>
                     <button class="subtle-action-btn full-width" onclick="switchPatientTab('telemetry')">
                         Open Telemetry Console →
                     </button>
@@ -234,7 +234,7 @@
             <section class="clean-section max-w-680">
                 <div class="section-heading">
                     <h2>Signal Acquisition (BITalino)</h2>
-                    <span class="hint-text">Real-time triaxial accelerometer (ACC) and surface EMG streaming</span>
+                    <span class="hint-text">Accelerometer (ACC) and surface EMG acquisition at 1000 Hz</span>
                 </div>
 
                 <!-- Configuración de Frecuencia y Duración -->
@@ -278,7 +278,7 @@
                     <canvas id="liveSignalCanvas" width="640" height="160"></canvas>
 
                     <div class="monitor-bottom-bar">
-                        <span>Channels: <strong>A1 (EMG) · A2-A4 (ACC XYZ)</strong></span>
+                        <span>Channels: <strong>A1 (EMG) · A5 (ACC)</strong></span>
                         <span id="sessionStorageBadge">Storage: <strong>Idle</strong></span>
                     </div>
                 </div>
@@ -477,7 +477,7 @@
             <!-- Selector de canal (EMG vs Accelerometer) -->
             <div class="segmented-control" id="wfChannelSwitch">
                 <button type="button" class="seg-btn active" id="btnWfEmg" onclick="switchWaveformChannel('EMG')">A1 · Surface EMG</button>
-                <button type="button" class="seg-btn" id="btnWfAcc" onclick="switchWaveformChannel('ACC')">A2 · Tremor ACC-X</button>
+                <button type="button" class="seg-btn" id="btnWfAcc" onclick="switchWaveformChannel('ACC')">A5 · Tremor ACC</button>
             </div>
         </div>
 

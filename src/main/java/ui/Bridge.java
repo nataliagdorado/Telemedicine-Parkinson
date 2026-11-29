@@ -215,10 +215,28 @@ public class Bridge {
     }
 
 
+
+    /*TODO DEJAR FIJA LA SAMPLING RATE--> Hacer de la misma manera que los canales */
+    //Lectura de los parámetros al principio, fuera del hilo asi quedan fijados antes de empezar
+    //Son final por que el thread es tipo lambda y java solo deja usar variables que no sambian despues
     public void startSignalCapture(int samplingRateHz, int durationSeconds, String trialNotes) {
         if (activeController != null && activeController.isRunning()) {
             return;
         }
+        final int rate = Config.getInt("bitalino.fs", 1000);
+        // Canales (bitalino.channels): 0 = A1 EMG, 4 = A5 acelerometro
+        int[] channels;
+        try {
+            channels = java.util.Arrays.stream(Config.get("bitalino.channels", "0,4").split(","))
+                    .map(String::trim)
+                    .mapToInt(Integer::parseInt)
+                    .toArray();
+        } catch (NumberFormatException e) {
+            System.out.println("[Bridge] Invalid bitalino.channels in config.properties, using 0,4");
+            channels = new int[]{0, 4};
+        }
+        final int[] activeChannels = channels;   // final: se usa dentro del hilo (lambda) de abajo
+
 
         new Thread(() -> {
             try {
@@ -228,7 +246,6 @@ public class Bridge {
                 Message hello = new Message("HELLO", "req-mon-hello");
                 monitoringConnection.send(hello);
 
-                int[] channels = new int[]{0, 1, 2, 3};
                 Message startMsg = new Message("START_MONITORING", "req-start-" + System.currentTimeMillis());
                 startMsg.setPatientId(this.currentUserId);
                 startMsg.addData("sessionToken", this.currentToken);
@@ -268,8 +285,8 @@ public class Bridge {
                         this.currentUserId,
                         sessionId,
                         durationSeconds,
-                        samplingRateHz,
-                        channels
+                        rate,
+                        activeChannels
                 );
 
                 Thread recordingThread = new Thread(activeController, "BITalino-Recording-Thread");
@@ -406,9 +423,7 @@ public class Bridge {
                 int samplingRateHz = ((Number) resp.getData().get("samplingRateHz")).intValue();
 
                 DoctorService.WaveformPayload wf = doctorService.buildWaveform(sessionId, samplingRateHz, emg,
-                        toIntList(resp.getData().get("accX")),
-                        toIntList(resp.getData().get("accY")),
-                        toIntList(resp.getData().get("accZ")));
+                        toIntList(resp.getData().get("acc")));;
 
                 Platform.runLater(() -> webEngine.executeScript(String.format(
                         "renderDoctorWaveformModal('%s', %s, %s, %d, %s);",

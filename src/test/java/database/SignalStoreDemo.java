@@ -30,7 +30,7 @@ public class SignalStoreDemo {
     private static final int FS_HZ = 100;               // frecuencia de muestreo simulada
     private static final int BLOCK_SIZE = 100;          // igual que MonitoringSessionController
     private static final int N_BLOCKS = 10;             // 10 bloques x 100 = 1000 muestras = 10 s a 100 Hz
-    private static final int[] CHANNELS = {0, 1, 2, 3}; // EMG + ACC X/Y/Z
+    private static final int[] CHANNELS = {0, 4}; // EMG + ACC X/Y/Z
 
     public static void main(String[] args) throws Exception {
         deleteFolder(SIGNALS_DIR);                      // empezar de cero en cada ejecución

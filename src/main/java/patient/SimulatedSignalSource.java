@@ -58,7 +58,7 @@ public class SimulatedSignalSource implements SignalSource{
     }
 
     @Override
-    public boolean startAcquisition(int[] channels) {//recibe un array de enteros con los canales que se van a registrar ( 0 EMG y 1,2 y 3 para Acelerometro)
+    public boolean startAcquisition(int[] channels) {//recibe un array de enteros con los canales que se van a registrar
         if (!connected) return false;//comprueba que la fuente esta conectada
         this.recording = true;//transmision activa
         this.sampleIndex = 0;//cada sesion empieza en t = 0
@@ -87,29 +87,25 @@ public class SimulatedSignalSource implements SignalSource{
             }
         }
 
-        //4 listas dinamicas, 1 por cada valor que almacenamos de lectura de datos
+
         List<Integer> emgSamples = new ArrayList<>(numberOfSamples);
-        List<Integer> accX = new ArrayList<>(numberOfSamples);
-        List<Integer> accY = new ArrayList<>(numberOfSamples);
-        List<Integer> accZ = new ArrayList<>(numberOfSamples);
+        List<Integer> accSamples = new ArrayList<>(numberOfSamples);
 
         for (int i = 0; i < numberOfSamples; i++) {
             double t=(double) sampleIndex/samplingRate;
             double tremor=Math.sin(2*Math.PI*tremorHz*t);
 
-            //Temblor y ruido
-            accX.add(clamp(BASELINE + tremorAmplitude * tremor + noise(10)));
-            accY.add(clamp(BASELINE + 0.6 * tremorAmplitude * tremor + noise(10)));
-            accZ.add(clamp(BASELINE + 0.3 * tremorAmplitude * tremor + noise(10)));
 
-            //Ruido de fondo + base de actividad de contraccion muscular
-            double burst = Math.max(0, tremor);                         //solo la mitad positiva: 0 entre rafagas
+            accSamples.add(clamp(BASELINE + tremorAmplitude * tremor + noise(10)));
+
+
+            double burst = Math.max(0, tremor);
             emgSamples.add(clamp(BASELINE + noise(15 + 80 * burst)));
 
             sampleIndex++;
         }
-        //Retorna una nueva instancia de SampleBlock (POJO)
-        return new SampleBlock(sessionId, emgSamples, accX, accY, accZ);
+
+        return new SampleBlock(sessionId, emgSamples, accSamples);
     }
 
     private double noise (double sigma){

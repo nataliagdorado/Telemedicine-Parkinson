@@ -433,15 +433,18 @@ public class CommandRouter {
         }
 
         List<Integer> emg = readIntList(data, "emg");
-        List<Integer> accX = readIntList(data, "accX");
-        List<Integer> accY = readIntList(data, "accY");
-        List<Integer> accZ = readIntList(data, "accZ");
-        if (emg == null || accX == null || accY == null || accZ == null) {
-            return buildErrorResponse(request.getRequestId(), ErrorCode.MISSING_FIELD, "Sample block with missing or invalid channels");
+        List<Integer> acc = readIntList(data, "acc");
+        if (emg == null || acc == null) {
+            return buildErrorResponse(request.getRequestId(), ErrorCode.MISSING_FIELD,
+                    "Sample block with missing or invalid channels (expected emg and acc)");
+        }
+        if (emg.size() != acc.size()) {
+            return buildErrorResponse(request.getRequestId(), ErrorCode.INVALID_FIELD,
+                    "Sample block with channels of different length (emg " + emg.size() + ", acc " + acc.size() + ")");
         }
 
         // 3) Escribir en el CSV de esa sesion
-        SampleBlock block = new SampleBlock(sessionId, emg, accX, accY, accZ);
+        SampleBlock block = new SampleBlock(sessionId, emg, acc);
         try {
             signalStore.appendBlock(block);   // falla si la sesion no esta abierta o los canales no miden lo mismo
         } catch (RepositoryException e) {
@@ -689,9 +692,7 @@ public class CommandRouter {
         response.addData("units", SignalStore.UNITS);
         response.addData("totalSamples", samples.getEmgSamples().size());
         response.addData("emg", samples.getEmgSamples());
-        response.addData("accX", samples.getAccX());
-        response.addData("accY", samples.getAccY());
-        response.addData("accZ", samples.getAccZ());
+        response.addData("acc", samples.getAccSamples());
         return response;
     }
 

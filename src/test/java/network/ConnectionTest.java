@@ -113,7 +113,7 @@ public class ConnectionTest {
 
     // Envía un SAMPLE_BLOCK válido a una sesión abierta (1000 Hz, ADC_10bit)
     private Message sendBlock(ServerConnection conn, String token, String sessionId, long firstSeq,
-                              List<Integer> emg, List<Integer> accX, List<Integer> accY, List<Integer> accZ) throws Exception {
+                              List<Integer> emg, List<Integer> acc) throws Exception {
         Message block = new Message("SAMPLE_BLOCK", "req-block-" + System.nanoTime());
         block.addData("sessionToken", token);
         block.addData("sessionId", sessionId);
@@ -121,9 +121,7 @@ public class ConnectionTest {
         block.addData("samplingRateHz", 1000);
         block.addData("units", "ADC_10bit");
         block.addData("emg", emg);
-        block.addData("accX", accX);
-        block.addData("accY", accY);
-        block.addData("accZ", accZ);
+        block.addData("acc", acc);
         return conn.send(block);
     }
 
@@ -295,7 +293,7 @@ public class ConnectionTest {
         Message start = new Message("START_MONITORING", "req-start-A");
         start.addData("sessionToken", tokenA);
         start.addData("samplingRateHz", 1000);
-        start.addData("channels", List.of(0, 1, 2, 3));
+        start.addData("channels", List.of(0, 4));
         Message started = connA.send(start);
         assertEquals("ACK", started.getType());
         String sessionA = (String) started.getData().get("sessionId");
@@ -308,9 +306,7 @@ public class ConnectionTest {
         block.addData("sessionToken", tokenB);
         block.addData("sessionId", sessionA);
         block.addData("emg", List.of(512, 513));
-        block.addData("accX", List.of(500, 501));
-        block.addData("accY", List.of(500, 501));
-        block.addData("accZ", List.of(500, 501));
+        block.addData("acc", List.of(500, 501));
         Message rejected = connB.send(block);
         assertEquals("ERROR", rejected.getType());
         assertEquals("UNKNOWN_SESSION", rejected.getData().get("code"));
@@ -891,9 +887,9 @@ public class ConnectionTest {
         String patientToken = login(patientConn, "P001");
         String sessionId = startSession(patientConn, patientToken);
         assertEquals("ACK", sendBlock(patientConn, patientToken, sessionId, 0,
-                List.of(510, 511, 512), List.of(500, 501, 502), List.of(600, 601, 602), List.of(700, 701, 702)).getType());
+                List.of(510, 511, 512), List.of(500, 501, 502)).getType());
         assertEquals("ACK", sendBlock(patientConn, patientToken, sessionId, 3,
-                List.of(513, 514), List.of(503, 504), List.of(603, 604), List.of(703, 704)).getType());
+                List.of(513, 514), List.of(503, 504)).getType());
         stopSession(patientConn, patientToken, sessionId);
         patientConn.close();
 
@@ -916,10 +912,9 @@ public class ConnectionTest {
         assertEquals(5, ((Number) response.getData().get("totalSamples")).intValue());
 
         // Mismos valores, mismo orden y cada canal en su sitio (EMG no es t_s)
+        // Mismos valores, mismo orden y cada canal en su sitio (EMG no es t_s)
         assertEquals(List.of(510, 511, 512, 513, 514), asInts(response.getData().get("emg")));
-        assertEquals(List.of(500, 501, 502, 503, 504), asInts(response.getData().get("accX")));
-        assertEquals(List.of(600, 601, 602, 603, 604), asInts(response.getData().get("accY")));
-        assertEquals(List.of(700, 701, 702, 703, 704), asInts(response.getData().get("accZ")));
+        assertEquals(List.of(500, 501, 502, 503, 504), asInts(response.getData().get("acc")));
 
         doctorConn.close();
     }

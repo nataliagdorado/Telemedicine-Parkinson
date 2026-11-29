@@ -68,8 +68,8 @@ const MODAL_DATA = {
         html: `
             <p>TremorLink provides continuous tremor characterization and motor fluctuation tracking.</p>
             <ul>
-                <li><strong>Biosensing Integration:</strong> Native acquisition support for BITalino (r)evolution multichannel biosignals via Bluetooth Low Energy (BLE).</li>
-                <li><strong>Acquisition Channels:</strong> Electromyography  and acceleration at different sampling rates (10, 100, 1000 Hz).</li>
+                <li><strong>Biosensing Integration:</strong> Acquisition from the BITalino (r)evolution Board via Bluetooth (classic, SPP).</li>
+                <li><strong>Acquisition Channels:</strong> A1 electromyography (EMG) and A5 accelerometer (ACC), sampled at 1000 Hz with 10-bit resolution.</li>
                 <li><strong>Communication Protocol:</strong> TCP stream over port 9000 with atomic JSON packet routing.</li>
                 <li><strong>Security & Storage:</strong> Zero-knowledge SHA-256 password salting, tokenized session validation.</li>
             </ul>

@@ -12,22 +12,18 @@ import java.util.List;
 // Esta conectado con session info por foreign key. SampleBlock envia el sessionID para que Command router sepa a qué sesion abierta
 // pertenece el pquete
 public class SampleBlock implements Serializable {
-    private static final long serialVersionUID=1L;
+    private static final long serialVersionUID = 2L;
 
     private String sessionId;
-    private List<Integer> emgSamples;  // Actividad muscular
-    private List<Integer> accX;        // Acelerómetro Eje X
-    private List<Integer> accY;        // Acelerómetro Eje Y
-    private List<Integer> accZ;        // Acelerómetro Eje Z
+    private List<Integer> emgSamples;
+    private List<Integer> accSamples;
 
-    public SampleBlock(){}
+    public SampleBlock() {}
 
-    public SampleBlock(String sessionId, List<Integer> emgSamples, List<Integer> accX, List<Integer> accY, List<Integer> accZ) {
+    public SampleBlock(String sessionId, List<Integer> emgSamples, List<Integer> accSamples) {
         this.sessionId = sessionId;
         this.emgSamples = emgSamples;
-        this.accX = accX;
-        this.accY = accY;
-        this.accZ = accZ;
+        this.accSamples = accSamples;
     }
 
     public String getSessionId() {
@@ -38,16 +34,8 @@ public class SampleBlock implements Serializable {
         return emgSamples;
     }
 
-    public List<Integer> getAccX() {
-        return accX;
-    }
-
-    public List<Integer> getAccY() {
-        return accY;
-    }
-
-    public List<Integer> getAccZ() {
-        return accZ;
+    public List<Integer> getAccSamples() {
+        return accSamples;
     }
 
     public void setSessionId(String sessionId) {
@@ -58,16 +46,8 @@ public class SampleBlock implements Serializable {
         this.emgSamples = emgSamples;
     }
 
-    public void setAccX(List<Integer> accX) {
-        this.accX = accX;
-    }
-
-    public void setAccY(List<Integer> accY) {
-        this.accY = accY;
-    }
-
-    public void setAccZ(List<Integer> accZ) {
-        this.accZ = accZ;
+    public void setAccSamples(List<Integer> accSamples) {
+        this.accSamples = accSamples;
     }
 
     @Override
@@ -75,9 +55,7 @@ public class SampleBlock implements Serializable {
         return "SampleBlock{" +
                 "sessionId='" + sessionId + '\'' +
                 ", emgSamples=" + emgSamples +
-                ", accX=" + accX +
-                ", accY=" + accY +
-                ", accZ=" + accZ +
+                ", accSamples=" + accSamples +
                 '}';
     }
 }

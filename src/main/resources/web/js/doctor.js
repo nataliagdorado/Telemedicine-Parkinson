@@ -250,7 +250,7 @@ function onCaptureStarted(sessionId, rate, duration) {
 
     document.getElementById("sensorStatusText").textContent = `Recording Session #${sessionId} (${rate} Hz)`;
     document.getElementById("sensorLed").style.background = "#10b981";
-    document.getElementById("sessionStorageBadge").innerHTML = `CSV Stream: <strong>data/signals/${sessionId}.csv</strong>`;
+    document.getElementById("sessionStorageBadge").innerHTML = `CSV Stream: <strong>data/signals/…_${sessionId}.csv</strong>`;
 
     startRecordingClock(duration);
     startLiveWaveformAnimation();
@@ -328,7 +328,7 @@ function renderDoctorWaveformModal(sessionId, emgArray, accArray, totalSamples, 
                 <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
                     <div style="font-size:10px; font-weight:700; color:#64748b; text-transform:uppercase;">Tremor Intensity (RMS)</div>
                     <div style="font-size:18px; font-weight:800; color:#0f172a; margin:2px 0;">${accText}</div>
-                    <div style="font-size:11px; color:#64748b;">3-Axis Accel (${metrics.analysedSeconds}s)</div>
+                    <div style="font-size:11px; color:#64748b;">Accelerometer, A5 (${metrics.analysedSeconds}s)</div>
                 </div>
                 <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
                     <div style="font-size:10px; font-weight:700; color:#64748b; text-transform:uppercase;">Muscle Rigidity (EMG)</div>
@@ -368,7 +368,7 @@ function switchWaveformChannel(channel) {
     } else {
         btnAcc.classList.add("active");
         btnEmg.classList.remove("active");
-        descEl.textContent = "Channel A2: Triaxial Accelerometer X-Axis (Tremor Kinematic)";
+        descEl.textContent = "Channel A5: Accelerometer, 1 axis (10-bit ADC, tremor)";
         drawSignalArrayOnCanvas(wfAccData, "#38bdf8");
     }
 }

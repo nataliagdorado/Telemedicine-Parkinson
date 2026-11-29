@@ -23,9 +23,9 @@ public class PatientApp {
     //Parametros de adquisicion leidos de config/config.properties (si falta alguno se usa el valor por defecto)
     private static final String SIGNAL_SOURCE = Config.get("signal.source", "simulated");   //"bitalino" (placa real) o "simulated"
     private static final String BITALINO_MAC = Config.get("bitalino.mac", "98:D3:31:FD:3B:8C"); //direccion MAC de la placa
-    private static final int SAMPLING_RATE = Config.getInt("bitalino.fs", 1000);             //Hz: el BITalino admite 1, 10, 100 o 1000
+    private static final int SAMPLING_RATE = Config.getInt("bitalino.fs", 1000);             //Hz: el BITalino admite 1000
     private static final int DURATION_SECONDS = Config.getInt("session.duration", 60);      //duracion maxima de cada sesion
-    private static final int[] CHANNELS = parseChannels(Config.get("bitalino.channels", "0,1,2,3")); //A1 EMG, A2-A4 ACC X/Y/Z
+    private static final int[] CHANNELS = parseChannels(Config.get("bitalino.channels", "0,4")); //A1 EMG, A5 acceleromeyter
 
     private final Scanner scanner=new Scanner(System.in);//El unico scanner qeu debe haber en toda la app sobre system in. Sera el que se le pase al formulario
     private final ServerConnection connection=new ServerConnection();
@@ -287,8 +287,8 @@ public class PatientApp {
             }
             return result;
         } catch (NumberFormatException e) {
-            System.out.println("Invalid bitalino.channels in config.properties, using 0,1,2,3");
-            return new int[]{0, 1, 2, 3};
+            System.out.println("Invalid bitalino.channels in config.properties, using 0,4");
+            return new int[]{0, 4};
         }
     }
 

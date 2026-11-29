@@ -2,73 +2,79 @@
 package patient;
 
 import common.SampleBlock;
-
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 public class TremorAnalyzer {
+    //Rangos tipicos ed temblor en reposo en el parkinson= 4-6 oscilaciones por segundo
+    //EMG= cada valor de ADC se pasa a microvoltios con la formula de sensor de BITalino y se suma a su cuadrado y se cuenta
+    //Acelerometro= se suma cada valor de grupo actual y cuando el grupo llega a 10 muestras se guarda la medi ade esas 10 en la lista aac y se empieza otrao grupo--> diezmado 1000 a 100
+    //RMS= raiz de la media de los cuadrador= actividad muscular que hubo en total
     public static final double REST_TREMOR_MIN_HZ = 4.0;
     public static final double REST_TREMOR_MAX_HZ = 6.0;
 
-    private static final int ANALYSIS_RATE_HZ = 100;     //el acelerometro se reduce a 100 Hz: de sobra para un temblor < 15 Hz
-    private static final double MIN_HZ = 1.0;            //rango de frecuencias en el que se busca el temblor
+    //evitar Nyquist
+    private static final int ANALYSIS_RATE_HZ = 100;
+    //Temblor entre 1 y 15 subiendo de 0.1 en 0.1
+    private static final double MIN_HZ = 1.0;
     private static final double MAX_HZ = 15.0;
-    private static final double STEP_HZ = 0.1;           //resolucion de la busqueda
-    private static final double MIN_SECONDS = 2.0;       //con menos de 2 s de señal la frecuencia no es fiable
+    private static final double STEP_HZ = 0.1;
+    //Sesion con menos de 2 segundos de señal no se usa
+    private static final double MIN_SECONDS = 2.0;
 
-    private final int samplingRateHz;
-    private final int original;                        //muestras originales que se promedian en cada muestra de analisis
-    private final double analysisRateHz;
+    private final int samplingRateHz; //frecuencia real
+    private final int original;      // muestras en una
+    private final double analysisRateHz; //frecuencia post-reducciom
 
-    //media de cada gru`po
-    private final List<Double>accX=new ArrayList<>();
-    private final List<Double>accY=new ArrayList<>();
-    private final List<Double>accZ=new ArrayList<>();
-    private double partialX,partialY,partialZ; //sumas sel grupo que se promedia
-    private int partialCount;
 
-    //no hace falta guardar las muestras, basta con acumular la suma de los cuadrados
-    private double emgSumSquaresMv;
-    private long emgCount;
+    private final List<Double> acc = new ArrayList<>(); //acelerometro reducido
+    private double partialAcc;      //suma del grupo que se llena
+    private int partialCount; // muestras que se llleva ese grupo
+
+
+    private double emgSumSquaresMv; // suma de emg en microvoltios cuadrados de todas las muestras --> RMS
+    private long emgCount; //muestras de EMG sumadas
+
+
 
     public TremorAnalyzer(int samplingRateHz) {
         this.samplingRateHz = Math.max(1, samplingRateHz);
-        this.original = Math.max(1, this.samplingRateHz / ANALYSIS_RATE_HZ);   //1000 Hz -> 10 ; 100 Hz -> 1
+        this.original = Math.max(1, this.samplingRateHz / ANALYSIS_RATE_HZ);
         this.analysisRateHz = (double) this.samplingRateHz / original;
     }
+
+    //Va acumulando la señal--> Llama una vez por bloque de 100 muestras que llegan durante cada sesion
+    //Si el bloque llega vació o le falta un canal se ignora en vez de fallar
+
+
     public void addBlock(SampleBlock block) {
-        if (block == null || block.getEmgSamples() == null) {
+        if (block == null || block.getEmgSamples() == null || block.getAccSamples() == null) {
             return;
         }
-        int n = block.getEmgSamples().size();
+        int n = Math.min(block.getEmgSamples().size(), block.getAccSamples().size());
+        //Numero de muestras por bloque, se toma el minimo de los dos canales por seguridad para no salirse de ninguna lista
         for (int i = 0; i < n; i++) {
             double emgMv = SignalProcessor.adcToEmgMiliVolts(block.getEmgSamples().get(i));
             emgSumSquaresMv += emgMv * emgMv;
             emgCount++;
 
-            partialX += block.getAccX().get(i);
-            partialY += block.getAccY().get(i);
-            partialZ += block.getAccZ().get(i);
+            partialAcc += block.getAccSamples().get(i);
             partialCount++;
-            if (partialCount == original) {            //grupo completo: se guarda la media y se empieza otro
-                accX.add(partialX / original);
-                accY.add(partialY / original);
-                accZ.add(partialZ / original);
-                partialX = partialY = partialZ = 0;
+            if (partialCount == original) {
+                acc.add(partialAcc / original);
+                partialAcc = 0;
                 partialCount = 0;
             }
         }
     }
-    //resultados con todas las muestras recibidas:
+
+
     public Result analyze(int[] accCalibration) {
-        double seconds = accX.size() / analysisRateHz;
+        double seconds = acc.size() / analysisRateHz;
         double emgRms = emgCount == 0 ? Double.NaN : Math.sqrt(emgSumSquaresMv / emgCount);
 
-        double[] x = centered(accX);
-        double[] y = centered(accY);
-        double[] z = centered(accZ);
-        double accRmsAdc = Math.sqrt(meanSquare(x) + meanSquare(y) + meanSquare(z));   //RMS del vector aceleracion
+        double[] a = centered(acc);
+        double accRmsAdc = Math.sqrt(meanSquare(a));
 
         double accRmsG = Double.NaN;
         if (accCalibration != null && accCalibration.length == 2 && accCalibration[1] > accCalibration[0]) {
@@ -80,8 +86,8 @@ public class TremorAnalyzer {
         if (seconds >= MIN_SECONDS && maxHz >= MIN_HZ) {
             double bestPower = -1;
             for (double f = MIN_HZ; f <= maxHz + 1e-9; f += STEP_HZ) {
-                //Potencia total a la frecuencia f en los tres ejes: el temblor puede ir en cualquier direccion
-                double power = powerAt(x, f) + powerAt(y, f) + powerAt(z, f);
+                //Potencia del acelerometro a la frecuencia f: la frecuencia con mas potencia es la del temblor
+                double power = powerAt(a, f);
                 if (power > bestPower) {
                     bestPower = power;
                     dominantHz = f;
@@ -170,12 +176,4 @@ public class TremorAnalyzer {
             return sb.toString();
         }
     }
-
-
-
-
-
-
-
-
 }
