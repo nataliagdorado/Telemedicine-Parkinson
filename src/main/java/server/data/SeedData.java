@@ -22,10 +22,10 @@ public final class SeedData {
     /** Lista nueva en cada llamada: Patient es mutable y no conviene compartir instancias. */
     static List<Patient> demoPatients() {
         return List.of(
-                createWithPassword("P001", "José Núñez",  LocalDate.of(1955, 3, 12),  2018, "Levodopa 8:00, 14:00, 20:00", "1234"),
-                createWithPassword("P002", "Ana Ruiz",    LocalDate.of(1961, 7, 2),   2021, "Levodopa 9:00, 21:00", "1234"),
-                createWithPassword("P003", "Carmen Peña", LocalDate.of(1948, 11, 25), 2012, "Levodopa 8:00, 12:00, 16:00, 20:00; Rasagilina 8:00", "1234"),
-                createWithPassword("P004", "Luis García", LocalDate.of(1970, 1, 30),  2024, "Pramipexol 9:00, 21:00", "1234")
+                createWithPassword("P001", "Sarah Deb",  LocalDate.of(1955, 3, 12),  2018, "Levodopa 8:00, 14:00, 20:00", "1234"),
+                createWithPassword("P002", "Diego Dotti",    LocalDate.of(1961, 7, 2),   2021, "Levodopa 9:00, 21:00", "1234"),
+                createWithPassword("P003", "Natalia Garcia", LocalDate.of(1948, 11, 25), 2012, "Levodopa 8:00, 12:00, 16:00, 20:00; Rasagilina 8:00", "1234"),
+                createWithPassword("P004", "Alberto Gil", LocalDate.of(1970, 1, 30),  2024, "Pramipexol 9:00, 21:00", "1234")
         );
     }
     /**

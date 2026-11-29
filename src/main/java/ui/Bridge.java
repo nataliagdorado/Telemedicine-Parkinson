@@ -42,26 +42,44 @@ public class Bridge {
     private synchronized void ensureConnected() throws Exception {
         if (socket == null || socket.isClosed()) {
             socket = new Socket(SERVER_HOST, SERVER_PORT);
-            out = new PrintWriter(socket.getOutputStream(), true);
-            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            out = new PrintWriter(new java.io.OutputStreamWriter(
+                    socket.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8), true);
+            in = new BufferedReader(new InputStreamReader(
+                    socket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8));
 
             Message hello = new Message("HELLO", "req-hello");
             out.println(MessageCodec.encode(hello));
-            in.readLine();
+            if (in.readLine() == null) {
+                throw new java.io.IOException("Server closed the connection");
+            }
         }
     }
 
     // Envía un mensaje por el socket del Bridge y espera su respuesta.
     // synchronized: el socket lo comparten varios hilos y cada pregunta debe recibir SU respuesta
+    //Si la conexión falla cierra el socket y la siguiente peticion abre un socket nuevo
+    //Esyo hace que la app se recupere sola cuando el servidor vuelve a estar disponible
     private synchronized Message request(Message msg) throws Exception {
-        ensureConnected();
-        out.println(MessageCodec.encode(msg));
-        String raw = in.readLine();
-        if (raw == null) {
-            socket.close();   // el servidor cerró: la próxima vez ensureConnected abrirá una conexión nueva
-            throw new java.io.IOException("Server closed the connection");
+        try {
+            ensureConnected();
+            out.println(MessageCodec.encode(msg));
+            String raw = in.readLine();
+            if (raw == null) {
+                throw new java.io.IOException("Server closed the connection");
+            }
+            return MessageCodec.decode(raw);
+        } catch (java.io.IOException e) {
+            closeSocket();
+            throw e;
         }
-        return MessageCodec.decode(raw);
+    }
+    private synchronized void closeSocket() {
+        try {
+            if (socket != null) {
+                socket.close();
+            }
+        } catch (java.io.IOException ignored) {
+        }
     }
 
     // Gson lee los números del JSON como Double: los pasa a Integer para TremorAnalyzer
@@ -76,20 +94,19 @@ public class Bridge {
     /* Nota de Natalia: En ciertos métodos de esta clase pone 0 Usages, pero están inyectados desde el Webview con
     window.JavaBridge, se llaman desde JavaScript y no desde Java
      */
+    //Si el servidor esta apagado muetsra error y se recupera al arrancar el servidor
+    // si el servidor se para estando conectados, muestra error pero se equda atascado
+    // si el servidor vuelve a arrancar sigue fallando hasta reiniciar la app
     public void login(String userId, String password, String role) {
         new Thread(() -> {
             try {
-                ensureConnected();
-
                 Message loginMsg = new Message("LOGIN", "req-login");
                 loginMsg.setPatientId(userId);
                 loginMsg.addData("id", userId);
                 loginMsg.addData("password", password);
                 loginMsg.addData("role", role);
-                out.println(MessageCodec.encode(loginMsg));
 
-                String rawResp = in.readLine();
-                Message resp = MessageCodec.decode(rawResp);
+                Message resp = request(loginMsg);   // antes: out.println + in.readLine a mano
 
                 boolean success = "SUCCESS".equalsIgnoreCase(resp.getStatus())
                         || "LOGIN_RESPONSE".equalsIgnoreCase(resp.getType());
@@ -99,34 +116,30 @@ public class Bridge {
                     this.currentUserId = userId;
                     this.currentRole = (String) resp.getData().get("role");
 
-                    Platform.runLater(() -> {
-                        webEngine.executeScript(String.format(
-                                "onLoginSuccess('%s', '%s', '%s');",
-                                currentUserId, currentRole, currentToken
-                        ));
-                    });
+                    Platform.runLater(() -> webEngine.executeScript(String.format(
+                            "onLoginSuccess('%s', '%s', '%s');", currentUserId, currentRole, currentToken)));
                 } else {
-                    String errorMsg = "Credenciales no válidas";
+                    String errorMsg = "Invalid credentials";
                     if (resp.getData() != null && resp.getData().get("error") != null) {
                         errorMsg = (String) resp.getData().get("error");
                     }
                     final String err = errorMsg;
                     Platform.runLater(() -> webEngine.executeScript(String.format("onLoginError('%s');", err)));
                 }
-
             } catch (Exception e) {
                 e.printStackTrace();
-                Platform.runLater(() -> webEngine.executeScript("onLoginError('No se pudo conectar al servidor (¿Está arrancado?)');"));
+                Platform.runLater(() -> webEngine.executeScript(
+                        "onLoginError('Could not connect to the server. Is it running?');"));
             }
         }).start();
     }
 
+    //si el servidor se para mientras estan conectados, muestra la laerta pero se queda atascado
+    //si el servidor vuelve a arrancar sigue fallando hasta reiniciar la app
     public void sendSymptomReport(int tremor, int rigidity, boolean medication, boolean freezing) {
         new Thread(() -> {
             try {
-                ensureConnected();
-
-                Message reportMsg = new Message("SYMPTOM_REPORT", "req-report");
+                Message reportMsg = new Message("SYMPTOM_REPORT", "req-report-" + System.currentTimeMillis());
                 reportMsg.setPatientId(this.currentUserId);
                 reportMsg.addData("sessionToken", this.currentToken);
                 reportMsg.addData("tremorLevel", tremor);
@@ -134,20 +147,12 @@ public class Bridge {
                 reportMsg.addData("medicationTaken", medication);
                 reportMsg.addData("freezingEpisodes", freezing);
 
-                out.println(MessageCodec.encode(reportMsg));
-
-                String rawResp = in.readLine();
-                if (rawResp == null) {
-                    throw new java.io.IOException("Server closed connection");
-                }
-                Message resp = MessageCodec.decode(rawResp);
+                Message resp = request(reportMsg);   // antes: out.println + in.readLine a mano
 
                 boolean saved = "RECORDED".equalsIgnoreCase(resp.getStatus())
                         || (resp.getData() != null && "SAVED".equals(resp.getData().get("status")));
 
-                Platform.runLater(() -> {
-                    webEngine.executeScript(String.format("onReportResult(%b);", saved));
-                });
+                Platform.runLater(() -> webEngine.executeScript(String.format("onReportResult(%b);", saved)));
 
             } catch (Exception e) {
                 e.printStackTrace();
