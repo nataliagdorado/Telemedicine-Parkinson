@@ -224,7 +224,6 @@ function submitDoctorObservation() {
 }
 
 let captureTimerInterval = null;
-let waveAnimFrame = null;
 let elapsedSeconds = 0;
 
 function selectDuration(sec) {
@@ -251,9 +250,11 @@ function onCaptureStarted(sessionId, rate, duration) {
     document.getElementById("sensorStatusText").textContent = `Recording Session #${sessionId} (${rate} Hz)`;
     document.getElementById("sensorLed").style.background = "#10b981";
     document.getElementById("sessionStorageBadge").innerHTML = `CSV Stream: <strong>data/signals/${sessionId}.csv</strong>`;
-
+    const indicator = document.getElementById("recordingIndicator");
+    indicator.classList.add("is-recording");
+    document.getElementById("recordingIndicatorText").textContent =
+        "Recording in progress · Status indicator only, not live signal data";
     startRecordingClock(duration);
-    startLiveWaveformAnimation();
 }
 
 

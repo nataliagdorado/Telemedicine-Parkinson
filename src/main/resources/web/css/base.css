@@ -1113,13 +1113,6 @@ body {
 }
 
 /* MONITOR GRABACIÓN */
-.telemetry-controls-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 28px;
-    margin-bottom: 8px;
-}
-
 .live-monitor-box {
     background: #181c24;
     border-radius: 14px;
@@ -1153,13 +1146,31 @@ body {
     border-radius: 6px;
 }
 
-#liveSignalCanvas {
+#recordingIndicator {
     width: 100%;
     height: 150px;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
     background: #11141a;
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.06);
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.recording-indicator-dot {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    border-radius: 50%;
+    background: #64748b;
+}
+
+#recordingIndicator.is-recording .recording-indicator-dot {
+    background: #e11d48;
+    box-shadow: 0 0 0 5px rgba(225, 29, 72, 0.16);
 }
 
 .monitor-bottom-bar {

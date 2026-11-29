@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Manages the TCP socket connection between the patient application and the hospital server.
@@ -29,8 +30,8 @@ public class ServerConnection {
 
     public void connect() throws IOException {
         this.socket = new Socket(host, port);
-        this.writer = new PrintWriter(socket.getOutputStream(), true);
-        this.reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        this.writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
+        this.reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
     }
 
     public Message send(Message message) throws IOException, ProtocolException {

@@ -22,9 +22,15 @@ public class ClientHandler implements Runnable {
     private static final Logger LOGGER = Logger.getLogger(ClientHandler.class.getName());
     private final Socket socket;
     private final CommandRouter router;
+    private final ClientRegistry clientRegistry;
 
     public ClientHandler(Socket socket, Repository repository, SignalStore signalStore) {
+        this(socket, repository, signalStore, HospitalServer.clientRegistry);
+    }
+
+    ClientHandler(Socket socket, Repository repository, SignalStore signalStore, ClientRegistry clientRegistry) {
         this.socket = socket;
+        this.clientRegistry = clientRegistry;
         // Router con el SessionManager compartido del servidor (el que ve la AdminConsole) y la persistencia compartida
         this.router = new CommandRouter(HospitalServer.sessionManager, repository, signalStore);
     }
@@ -35,7 +41,7 @@ public class ClientHandler implements Runnable {
         LOGGER.info("[Thread " + threadId + "] Client session started for: " + socket.getRemoteSocketAddress());
 
         //Añadida la siguiente línea después. Al arrancar para conectar ClientRegistry y ClientHandler
-        HospitalServer.clientRegistry.register(this);
+        clientRegistry.register(this);
         try (
                 BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 PrintWriter writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8)
@@ -77,7 +83,7 @@ public class ClientHandler implements Runnable {
             router.closeOpenSessions();
 
             // Conectar ClientRegistry en HospitalServer y ClientHandler
-            HospitalServer.clientRegistry.unregister(this);
+            clientRegistry.unregister(this);
             try {
                 if (socket != null && !socket.isClosed()) {
                     socket.close();

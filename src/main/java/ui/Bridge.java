@@ -17,6 +17,7 @@ import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Alert;
 
 public class Bridge {
+    private static final int PATIENT_GUI_SAMPLING_RATE_HZ = 100;
     private final WebEngine webEngine;
     private static final String SERVER_HOST = Config.get("server.ip", "127.0.0.1");
     private static final int SERVER_PORT = Config.getInt("server.port", 9000);
@@ -210,7 +211,7 @@ public class Bridge {
     }
 
 
-    public void startSignalCapture(int samplingRateHz, int durationSeconds, String trialNotes) {
+    public void startSignalCapture(int durationSeconds, String trialNotes) {
         if (activeController != null && activeController.isRunning()) {
             return;
         }
@@ -227,7 +228,7 @@ public class Bridge {
                 Message startMsg = new Message("START_MONITORING", "req-start-" + System.currentTimeMillis());
                 startMsg.setPatientId(this.currentUserId);
                 startMsg.addData("sessionToken", this.currentToken);
-                startMsg.addData("samplingRateHz", samplingRateHz);
+                startMsg.addData("samplingRateHz", PATIENT_GUI_SAMPLING_RATE_HZ);
                 startMsg.addData("channels", List.of(0, 1, 2, 3));
                 if (trialNotes != null && !trialNotes.isBlank()) {
                     startMsg.addData("notes", trialNotes.trim());   // la nota la guarda el servidor
@@ -248,7 +249,7 @@ public class Bridge {
                         ? new BitalinoSignalSource()
                         : new SimulatedSignalSource();
 
-                if (!source.connect(mac, samplingRateHz)) {
+                if (!source.connect(mac, PATIENT_GUI_SAMPLING_RATE_HZ)) {
                     Platform.runLater(() -> webEngine.executeScript(
                             String.format("onCaptureError('Could not connect to BITalino (%s)');", mac)
                     ));
@@ -263,7 +264,7 @@ public class Bridge {
                         this.currentUserId,
                         sessionId,
                         durationSeconds,
-                        samplingRateHz,
+                        PATIENT_GUI_SAMPLING_RATE_HZ,
                         channels
                 );
 
@@ -271,7 +272,8 @@ public class Bridge {
                 recordingThread.start();
 
                 Platform.runLater(() -> {
-                    webEngine.executeScript(String.format("onCaptureStarted('%s', %d, %d);", sessionId, samplingRateHz, durationSeconds));
+                    webEngine.executeScript(String.format("onCaptureStarted('%s', %d, %d);",
+                            sessionId, PATIENT_GUI_SAMPLING_RATE_HZ, durationSeconds));
                 });
 
                 recordingThread.join();

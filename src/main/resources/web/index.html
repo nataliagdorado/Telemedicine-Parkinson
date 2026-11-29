@@ -237,27 +237,15 @@
                     <span class="hint-text">Real-time triaxial accelerometer (ACC) and surface EMG streaming</span>
                 </div>
 
-                <!-- Configuración de Frecuencia y Duración -->
-                <div class="telemetry-controls-grid">
-                    <div class="symptom-block">
-                        <label class="field-title">Sampling Rate</label>
-                        <div class="segmented-control" id="rateSegmented">
-                            <button type="button" class="seg-btn" data-rate="10" onclick="selectSamplingRate(10)">10 Hz</button>
-                            <button type="button" class="seg-btn active" data-rate="100" onclick="selectSamplingRate(100)">100 Hz</button>
-                            <button type="button" class="seg-btn" data-rate="1000" onclick="selectSamplingRate(1000)">1000 Hz</button>
-                        </div>
-                        <input type="hidden" id="samplingRateSelect" value="100">
+                <!-- La frecuencia de adquisición de la GUI del paciente es fija: 100 Hz. -->
+                <div class="symptom-block">
+                    <label class="field-title">Session Duration</label>
+                    <div class="segmented-control" id="durationSegmented">
+                        <button type="button" class="seg-btn active" data-dur="15" onclick="selectDuration(15)">15 sec</button>
+                        <button type="button" class="seg-btn" data-dur="30" onclick="selectDuration(30)">30 sec</button>
+                        <button type="button" class="seg-btn" data-dur="60" onclick="selectDuration(60)">60 sec</button>
                     </div>
-
-                    <div class="symptom-block">
-                        <label class="field-title">Session Duration</label>
-                        <div class="segmented-control" id="durationSegmented">
-                            <button type="button" class="seg-btn active" data-dur="15" onclick="selectDuration(15)">15 sec</button>
-                            <button type="button" class="seg-btn" data-dur="30" onclick="selectDuration(30)">30 sec</button>
-                            <button type="button" class="seg-btn" data-dur="60" onclick="selectDuration(60)">60 sec</button>
-                        </div>
-                        <input type="hidden" id="durationSelect" value="15">
-                    </div>
+                    <input type="hidden" id="durationSelect" value="15">
                 </div>
                 <div class="symptom-block">
                     <label class="field-title">Recording Condition / Notes <span class="hint-text">(Optional context saved with session)</span></label>
@@ -274,8 +262,10 @@
                         <div class="recording-timer" id="recordingTimer">00:00</div>
                     </div>
 
-                    <!-- Canvas de señal biomédica en tiempo real -->
-                    <canvas id="liveSignalCanvas" width="640" height="160"></canvas>
+                    <div class="recording-indicator" id="recordingIndicator" role="status" aria-live="polite">
+                        <span class="recording-indicator-dot" aria-hidden="true"></span>
+                        <span id="recordingIndicatorText">Recording status only · Live signal is not displayed</span>
+                    </div>
 
                     <div class="monitor-bottom-bar">
                         <span>Channels: <strong>A1 (EMG) · A2-A4 (ACC XYZ)</strong></span>

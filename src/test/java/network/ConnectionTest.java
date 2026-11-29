@@ -8,6 +8,8 @@ import server.AdminAuth;
 import server.HospitalServer;
 
 import java.net.Socket;
+import java.net.ServerSocket;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -413,6 +415,59 @@ public class ConnectionTest {
         // Cerrar ambos
         clientA.close();
         clientB.close();
+    }
+
+    @Test
+    public void testServerKeepsServingClientsAfterAnotherClientDisconnects() throws Exception {
+        ServerConnection disconnectedClient = new ServerConnection();
+        ServerConnection activeClient = new ServerConnection();
+        try {
+            disconnectedClient.connect();
+            activeClient.connect();
+
+            Message first = new Message("HELLO", "req-before-disconnect");
+            assertEquals("CONNECTED", disconnectedClient.send(first).getData().get("status"));
+
+            disconnectedClient.close();
+
+            Message followUp = new Message("HELLO", "req-after-peer-disconnect");
+            Message response = activeClient.send(followUp);
+            assertEquals("ACK", response.getType());
+            assertEquals("CONNECTED", response.getData().get("status"));
+        } finally {
+            disconnectedClient.close();
+            activeClient.close();
+        }
+    }
+
+    @Test
+    public void testClientReportsServerUnavailableWithoutCrashing() throws Exception {
+        String oldHost = System.getProperty("server.ip");
+        String oldPort = System.getProperty("server.port");
+        int unavailablePort;
+        try (ServerSocket reservation = new ServerSocket(0)) {
+            unavailablePort = reservation.getLocalPort();
+        }
+
+        System.setProperty("server.ip", "127.0.0.1");
+        System.setProperty("server.port", String.valueOf(unavailablePort));
+        try {
+            ServerConnection conn = new ServerConnection();
+            IOException error = assertThrows(IOException.class, conn::connect);
+            assertNotNull(error.getMessage());
+            conn.close();
+        } finally {
+            restoreSystemProperty("server.ip", oldHost);
+            restoreSystemProperty("server.port", oldPort);
+        }
+    }
+
+    private static void restoreSystemProperty(String name, String value) {
+        if (value == null) {
+            System.clearProperty(name);
+        } else {
+            System.setProperty(name, value);
+        }
     }
 
     @Test
