@@ -46,7 +46,7 @@ public class ServerAdminFrame extends JFrame {
         topBar.setBackground(new Color(24, 24, 27));
         topBar.setBorder(new EmptyBorder(10, 14, 10, 14));
 
-        statusLabel = new JLabel("● SERVER ONLINE · Listening on TCP :" + port);
+        statusLabel = new JLabel("SERVER ONLINE · Listening on TCP :" + port);
         statusLabel.setForeground(new Color(74, 222, 128));
         statusLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
 
@@ -156,8 +156,8 @@ public class ServerAdminFrame extends JFrame {
                 if (currentActive > 0) {
                     int confirm = JOptionPane.showConfirmDialog(
                             this,
-                            "Hay " + currentActive + " cliente(s) conectado(s). ¿Apagar el servidor igualmente?",
-                            "Confirmar desconexión de clientes",
+                            "There is " + currentActive + " client connected. Do you want to shut down the server?",
+                            "Accept desconexion?",
                             JOptionPane.YES_NO_OPTION,
                             JOptionPane.WARNING_MESSAGE
                     );
@@ -174,7 +174,7 @@ public class ServerAdminFrame extends JFrame {
             } else {
                 JOptionPane.showMessageDialog(
                         this,
-                        "Invalid administrator password.",
+                        "Invalid administrator password",
                         "Authentication Failed",
                         JOptionPane.ERROR_MESSAGE
                 );

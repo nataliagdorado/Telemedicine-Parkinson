@@ -31,7 +31,7 @@ public class ShutdownCoordinator {
     }
 
     /**
-     * Registra el hook en la JVM para atrapar senales de parada (Ctrl+C, terminacion).
+     * Registra el hook en la JVM para atrapar senales de parada
      */
     public void registerShutdownHook() {
         Runtime.getRuntime().addShutdownHook(new Thread(this::stopServer, "ShutdownCoordinator-Thread"));
@@ -47,7 +47,7 @@ public class ShutdownCoordinator {
         running = false;
         LOGGER.info("Stopping hospital server and releasing resources...");
 
-        // 1. Cerrar ServerSocket para dejar de admitir conexiones
+        // Cerrar ServerSocket para dejar de admitir conexiones
         if (serverSocket != null && !serverSocket.isClosed()) {
             try {
                 serverSocket.close();
@@ -57,7 +57,7 @@ public class ShutdownCoordinator {
             }
         }
 
-        // 2. Cerrar sockets de clientes activos para liberar puertos
+        // Cerrar sockets de clientes activos para liberar puertos
         if (clientRegistry != null) {
             for (ClientHandler client : clientRegistry.getConnectedClients()) {
                 if (client != null) {
@@ -66,10 +66,10 @@ public class ShutdownCoordinator {
             }
         }
 
-        // 3. Esperar a que cada ClientHandler acabe su finally (marca sus sesiones INCOMPLETE)
+        // Esperar a que cada ClientHandler acabe su finally (marca sus sesiones INCOMPLETE)
         waitForClients();
 
-        // 4. Cerrar los CSV que sigan abiertos (de handlers que no llegaron a tiempo)
+        // Cerrar los CSV que sigan abiertos (de handlers que no llegaron a tiempo)
         if (signalStore != null) {
             try {
                 signalStore.close();
@@ -79,7 +79,7 @@ public class ShutdownCoordinator {
             }
         }
 
-        // 5. Cerrar el almacenamiento (en SQLite cierra la conexión; en ficheros no hace nada)
+        // Cerrar el almacenamiento (en SQLite cierra la conexión,en ficheros no hace nada)
         if (repository != null) {
             try {
                 repository.close();
