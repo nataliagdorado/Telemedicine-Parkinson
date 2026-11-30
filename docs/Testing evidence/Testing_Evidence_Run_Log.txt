@@ -1,0 +1,66 @@
+NATALIA
+TELEMEDICINE-PARKINSON - AUTOMATED TEST RUN EVIDENCE
+Date: 29 November 2026
+Environment: Windows 11, Eclipse Temurin Java 17.0.21, Apache Maven 3.9.9
+Final JVM default charset: Cp1252
+Command: mvn test
+
+FINAL RESULT
+Test suites: 10
+Tests run: 75
+Failures: 0
+Errors: 0
+Skipped: 0
+
+SUREFIRE SUITE SUMMARIES
+Test set: bitalino.BitalinoSignalSourceTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: bitalino.SignalProcessingTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: bitalino.SimulatedSignalSourceTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: bitalino.TremorAnalyzerTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: database.RepositoryTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: database.SqliteRepositoryContractTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: database.SqliteRepositoryTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: network.ConnectionTest
+Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: server.AdministratorShutdownTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+
+Test set: protocol.MessageCodecTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+
+REGRESSION FOUND AND RESOLVED DURING TESTING
+An initial run failed network.ConnectionTest.testDoctorAddsClinicalNote because the
+patient client used the Windows default charset while the server protocol uses UTF-8.
+patient.ServerConnection was updated to use StandardCharsets.UTF_8 for both socket
+streams. The final run above passed with file.encoding=Cp1252 and without a global
+encoding override.
+
+SCOPE
+These are automated JUnit/Surefire results. BITalino signal tests use simulated data
+or injected byte streams; they do not represent a physical BITalino demonstration.
+No screenshots or real patient data are included.
+
+ADDITIONAL FAILURE-MODE ACCEPTANCE TESTS
+testServerKeepsServingClientsAfterAnotherClientDisconnects verifies a second client
+still receives a successful response after its peer disconnects.
+testClientReportsServerUnavailableWithoutCrashing verifies a refused connection is
+surfaced as IOException rather than an uncontrolled application failure.
+AdministratorShutdownTest.authenticatedAdminShutdownReleasesClientsAndStorage uses
+the admin console stop command with valid credentials and confirms listener/client
+closure, signal-file release, and repository closure. The process-exit action is
+replaced with a test callback so the test runner remains alive.

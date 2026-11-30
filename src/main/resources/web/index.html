@@ -237,32 +237,15 @@
                     <span class="hint-text">Accelerometer (ACC) and surface EMG acquisition at 1000 Hz</span>
                 </div>
 
-                <!-- Configuración de Frecuencia y Duración -->
-                <div class="telemetry-controls-grid">
-                    <div class="symptom-block">
-                        <label class="field-title">Sampling Rate</label>
-                        <div class="segmented-control" id="rateSegmented">
-                            <button type="button" class="seg-btn" data-rate="10" onclick="selectSamplingRate(10)">10 Hz</button>
-                            <button type="button" class="seg-btn active" data-rate="100" onclick="selectSamplingRate(100)">100 Hz</button>
-                            <button type="button" class="seg-btn" data-rate="1000" onclick="selectSamplingRate(1000)">1000 Hz</button>
-                        </div>
-                        <input type="hidden" id="samplingRateSelect" value="100">
-                    </div>
-
-                    <div class="symptom-block">
-                        <label class="field-title">Session Duration</label>
-                        <div class="segmented-control" id="durationSegmented">
-                            <button type="button" class="seg-btn active" data-dur="15" onclick="selectDuration(15)">15 sec</button>
-                            <button type="button" class="seg-btn" data-dur="30" onclick="selectDuration(30)">30 sec</button>
-                            <button type="button" class="seg-btn" data-dur="60" onclick="selectDuration(60)">60 sec</button>
-                        </div>
-                        <input type="hidden" id="durationSelect" value="15">
-                    </div>
-                </div>
+                <!-- La frecuencia de adquisición de la GUI del paciente es fija: 100 Hz. -->
                 <div class="symptom-block">
-                    <label class="field-title">Recording Condition / Notes <span class="hint-text">(Optional context saved with session)</span></label>
-                    <input type="text" id="recordingNotesInput" class="modal-input" style="max-width: 540px;"
-                           placeholder="e.g., Resting posture, 45 min after Levodopa intake...">
+                    <label class="field-title">Session Duration</label>
+                    <div class="segmented-control" id="durationSegmented">
+                        <button type="button" class="seg-btn active" data-dur="15" onclick="selectDuration(15)">15 sec</button>
+                        <button type="button" class="seg-btn" data-dur="30" onclick="selectDuration(30)">30 sec</button>
+                        <button type="button" class="seg-btn" data-dur="60" onclick="selectDuration(60)">60 sec</button>
+                    </div>
+                    <input type="hidden" id="durationSelect" value="15">
                 </div>
                 <!-- Monitor Visual de Grabación (Osciloscopio + Estado de Sesión) -->
                 <div class="live-monitor-box">
@@ -274,8 +257,10 @@
                         <div class="recording-timer" id="recordingTimer">00:00</div>
                     </div>
 
-                    <!-- Canvas de señal biomédica en tiempo real -->
-                    <canvas id="liveSignalCanvas" width="640" height="160"></canvas>
+                    <div class="recording-indicator" id="recordingIndicator" role="status" aria-live="polite">
+                        <span class="recording-indicator-dot" aria-hidden="true"></span>
+                        <span id="recordingIndicatorText">Recording status only · Live signal is not displayed</span>
+                    </div>
 
                     <div class="monitor-bottom-bar">
                         <span>Channels: <strong>A1 (EMG) · A5 (ACC)</strong></span>

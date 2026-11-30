@@ -22,7 +22,7 @@ public class CommandRouter {
     // Comandos del médico
     private static final Set<String> DOCTOR_COMMANDS = Set.of("LIST_PATIENTS", "GET_PATIENT_RECORD", "ADD_CLINICAL_NOTE", "GET_SESSION_SIGNAL");
 
-    // A VER, para q el router use este gestor
+    // Dependencias compartidas por todas las conexiones (se reciben en el constructor)
     private final SessionManager sessionManager;
     private final Repository repository;
     private final SignalStore signalStore;
@@ -356,30 +356,12 @@ public class CommandRouter {
         openSessions.put(info.getSessionId(), info);   // esta conexión es la dueña de la sesión
         expectedSeq.put(info.getSessionId(), 0L);
 
-        // Nota opcional del paciente sobre esta prueba: la guarda el servidor, no la GUI
-        String notes = readString(data, "notes");
-        boolean noteSaved = false;
-        if (notes != null && !notes.isBlank()) {
-            ClinicalNote note = new ClinicalNote(
-                    IdGenerator.newNoteId(),
-                    patientId,
-                    "Patient (" + patientId + ")",
-                    "[Session " + info.getSessionId() + "] " + notes.trim());
-            try {
-                repository.saveClinicalNote(note);
-                noteSaved = true;
-            } catch (RepositoryException e) {
-                LOGGER.warning("Session " + info.getSessionId() + " started, but its note could not be saved: " + e.getMessage());
-            }
-        }
-
         // 5) Responder con el sessionId que el paciente usara en cada SAMPLE_BLOCK
         Message response = new Message("ACK", request.getRequestId());
         response.setPatientId(patientId);
         response.setStatus("MONITORING_ACTIVE");
         response.addData("status", "STARTED");
         response.addData("sessionId", info.getSessionId());
-        response.addData("noteSaved", noteSaved);
         return response;
     }
 
@@ -730,7 +712,7 @@ public class CommandRouter {
         Message error = new Message("ERROR", requestId);
         error.setStatus("FAILED");
         error.addData("code", code.name());   // codigo fijo, documentado en el protocolo
-        error.addData("error", detail);       // texto para la persona: PatientApp lo muestra tal cual
+        error.addData("error", detail);
         return error;
     }
 

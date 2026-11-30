@@ -216,10 +216,7 @@ public class Bridge {
 
 
 
-    /*TODO DEJAR FIJA LA SAMPLING RATE--> Hacer de la misma manera que los canales */
-    //Lectura de los parámetros al principio, fuera del hilo asi quedan fijados antes de empezar
-    //Son final por que el thread es tipo lambda y java solo deja usar variables que no sambian despues
-    public void startSignalCapture(int samplingRateHz, int durationSeconds, String trialNotes) {
+    public void startSignalCapture(int durationSeconds) {
         if (activeController != null && activeController.isRunning()) {
             return;
         }
@@ -235,10 +232,20 @@ public class Bridge {
             System.out.println("[Bridge] Invalid bitalino.channels in config.properties, using 0,4");
             channels = new int[]{0, 4};
         }
+        if (channels.length != 2) {
+            Platform.runLater(() -> webEngine.executeScript(
+                    "onCaptureError('bitalino.channels must contain exactly two channels');"));
+            return;
+        }
         final int[] activeChannels = channels;   // final: se usa dentro del hilo (lambda) de abajo
 
 
         new Thread(() -> {
+            String sourceType = Config.get("signal.source", "simulated");
+            String mac = Config.get("bitalino.mac", "00:21:08:35:15:00");
+            SignalSource source = "bitalino".equalsIgnoreCase(sourceType)
+                    ? new BitalinoSignalSource()
+                    : new SimulatedSignalSource();
             try {
                 monitoringConnection = new ServerConnection();
                 monitoringConnection.connect();
@@ -246,37 +253,30 @@ public class Bridge {
                 Message hello = new Message("HELLO", "req-mon-hello");
                 monitoringConnection.send(hello);
 
-                Message startMsg = new Message("START_MONITORING", "req-start-" + System.currentTimeMillis());
-                startMsg.setPatientId(this.currentUserId);
-                startMsg.addData("sessionToken", this.currentToken);
-                startMsg.addData("samplingRateHz", samplingRateHz);
-                startMsg.addData("channels", List.of(0, 1, 2, 3));
-                if (trialNotes != null && !trialNotes.isBlank()) {
-                    startMsg.addData("notes", trialNotes.trim());   // la nota la guarda el servidor
-                }
-
-                Message startResp = monitoringConnection.send(startMsg);
-                if ("ERROR".equalsIgnoreCase(startResp.getType())) {
-                    String err = startResp.getData() != null ? String.valueOf(startResp.getData().get("error")) : "Server rejected session";
-                    Platform.runLater(() -> webEngine.executeScript(String.format("onCaptureError('%s');", err)));
-                    return;
-                }
-
-                String sessionId = String.valueOf(startResp.getData().get("sessionId"));
-
-                String sourceType = Config.get("signal.source", "simulated");
-                String mac = Config.get("bitalino.mac", "00:21:08:35:15:00");
-                SignalSource source = "bitalino".equalsIgnoreCase(sourceType)
-                        ? new BitalinoSignalSource()
-                        : new SimulatedSignalSource();
-
-                if (!source.connect(mac, samplingRateHz)) {
+                if (!source.connect(mac, rate)) {
                     Platform.runLater(() -> webEngine.executeScript(
                             String.format("onCaptureError('Could not connect to BITalino (%s)');", mac)
                     ));
                     monitoringConnection.close();
                     return;
                 }
+
+                Message startMsg = new Message("START_MONITORING", "req-start-" + System.currentTimeMillis());
+                startMsg.setPatientId(this.currentUserId);
+                startMsg.addData("sessionToken", this.currentToken);
+                startMsg.addData("samplingRateHz", rate);
+                startMsg.addData("channels", java.util.Arrays.stream(activeChannels).boxed().toList());
+
+                Message startResp = monitoringConnection.send(startMsg);
+                if ("ERROR".equalsIgnoreCase(startResp.getType())) {
+                    String err = startResp.getData() != null ? String.valueOf(startResp.getData().get("error")) : "Server rejected session";
+                    Platform.runLater(() -> webEngine.executeScript(String.format("onCaptureError('%s');", err)));
+                    source.disconnect();
+                    monitoringConnection.close();
+                    return;
+                }
+
+                String sessionId = String.valueOf(startResp.getData().get("sessionId"));
 
                 activeController = new MonitoringSessionController(
                         source,
@@ -293,7 +293,8 @@ public class Bridge {
                 recordingThread.start();
 
                 Platform.runLater(() -> {
-                    webEngine.executeScript(String.format("onCaptureStarted('%s', %d, %d);", sessionId, samplingRateHz, durationSeconds));
+                    webEngine.executeScript(String.format("onCaptureStarted('%s', %d, %d);",
+                            sessionId, rate, durationSeconds));
                 });
 
                 recordingThread.join();
@@ -314,6 +315,10 @@ public class Bridge {
 
 
             } catch (Exception e) {
+                source.disconnect();
+                if (monitoringConnection != null) {
+                    monitoringConnection.close();
+                }
                 e.printStackTrace();
                 Platform.runLater(() -> webEngine.executeScript("onCaptureError('Connection failed during monitoring');"));
             }

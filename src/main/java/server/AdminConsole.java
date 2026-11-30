@@ -16,17 +16,28 @@ public class AdminConsole implements Runnable {
     private final ShutdownCoordinator shutdownCoordinator;
     private final String adminHash;
     private final String adminSalt;
+    private final Runnable exitAction;
 
     public AdminConsole(ClientRegistry clientRegistry,
                         SessionManager sessionManager,
                         ShutdownCoordinator shutdownCoordinator,
                         String adminHash,
                         String adminSalt) {
+        this(clientRegistry, sessionManager, shutdownCoordinator, adminHash, adminSalt, () -> System.exit(0));
+    }
+
+    AdminConsole(ClientRegistry clientRegistry,
+                 SessionManager sessionManager,
+                 ShutdownCoordinator shutdownCoordinator,
+                 String adminHash,
+                 String adminSalt,
+                 Runnable exitAction) {
         this.clientRegistry = clientRegistry;
         this.sessionManager = sessionManager;
         this.shutdownCoordinator = shutdownCoordinator;
         this.adminHash = adminHash;
         this.adminSalt = adminSalt;
+        this.exitAction = exitAction;
     }
 
     @Override
@@ -108,6 +119,6 @@ public class AdminConsole implements Runnable {
 
         System.out.println("Shutdown command authenticated from admin console. Stopping server...");
         shutdownCoordinator.stopServer();
-        System.exit(0);
+        exitAction.run();
     }
 }

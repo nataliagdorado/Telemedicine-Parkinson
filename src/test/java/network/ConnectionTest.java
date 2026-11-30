@@ -8,6 +8,8 @@ import server.AdminAuth;
 import server.HospitalServer;
 
 import java.net.Socket;
+import java.net.ServerSocket;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -57,7 +59,7 @@ public class ConnectionTest {
         }
     }
 
-    // Hace LOGIN igual que PatientApp y devuelve el token
+    // Hace LOGIN como cliente paciente y devuelve el token
     private String login(ServerConnection conn, String patientId) throws Exception {
         Message login = new Message("LOGIN", "req-login-" + patientId);
         login.setPatientId(patientId);
@@ -412,6 +414,59 @@ public class ConnectionTest {
     }
 
     @Test
+    public void testServerKeepsServingClientsAfterAnotherClientDisconnects() throws Exception {
+        ServerConnection disconnectedClient = new ServerConnection();
+        ServerConnection activeClient = new ServerConnection();
+        try {
+            disconnectedClient.connect();
+            activeClient.connect();
+
+            Message first = new Message("HELLO", "req-before-disconnect");
+            assertEquals("CONNECTED", disconnectedClient.send(first).getData().get("status"));
+
+            disconnectedClient.close();
+
+            Message followUp = new Message("HELLO", "req-after-peer-disconnect");
+            Message response = activeClient.send(followUp);
+            assertEquals("ACK", response.getType());
+            assertEquals("CONNECTED", response.getData().get("status"));
+        } finally {
+            disconnectedClient.close();
+            activeClient.close();
+        }
+    }
+
+    @Test
+    public void testClientReportsServerUnavailableWithoutCrashing() throws Exception {
+        String oldHost = System.getProperty("server.ip");
+        String oldPort = System.getProperty("server.port");
+        int unavailablePort;
+        try (ServerSocket reservation = new ServerSocket(0)) {
+            unavailablePort = reservation.getLocalPort();
+        }
+
+        System.setProperty("server.ip", "127.0.0.1");
+        System.setProperty("server.port", String.valueOf(unavailablePort));
+        try {
+            ServerConnection conn = new ServerConnection();
+            IOException error = assertThrows(IOException.class, conn::connect);
+            assertNotNull(error.getMessage());
+            conn.close();
+        } finally {
+            restoreSystemProperty("server.ip", oldHost);
+            restoreSystemProperty("server.port", oldPort);
+        }
+    }
+
+    private static void restoreSystemProperty(String name, String value) {
+        if (value == null) {
+            System.clearProperty(name);
+        } else {
+            System.setProperty(name, value);
+        }
+    }
+
+    @Test
     public void testShutdownCoordinatorReleasesResources() {
         // Verifica el Requisito 8: Mechanism to close the server
         server.ShutdownCoordinator coordinator = server.HospitalServer.getShutdownCoordinator();
@@ -592,40 +647,47 @@ public class ConnectionTest {
         conn.close();
     }
 
-    // START_MONITORING con nota: la guarda el servidor; sin nota o con nota vacía no se guarda nada
+    // Las notas clínicas son solo del médico: si un cliente manda "notes" en START_MONITORING,
+    // la sesión arranca igual pero el servidor no crea ninguna ClinicalNote a nombre del paciente
     @Test
-    public void testStartMonitoringSavesPatientNote() throws Exception {
+    public void testStartMonitoringDoesNotCreateClinicalNote() throws Exception {
         ServerConnection conn = new ServerConnection();
         conn.connect();
         String token = login(conn, "P001");
+        String noteText = "Nota ignorada " + System.nanoTime();
 
-        // Con nota
         Message withNote = new Message("START_MONITORING", "req-start-note");
         withNote.addData("sessionToken", token);
         withNote.addData("samplingRateHz", 1000);
         withNote.addData("channels", List.of(0, 1, 2, 3));
-        withNote.addData("notes", "Prueba tras tomar la medicación (test)");
+        withNote.addData("notes", noteText);
         Message started = conn.send(withNote);
         assertEquals("ACK", started.getType());
-        assertEquals(Boolean.TRUE, started.getData().get("noteSaved"));
         stopSession(conn, token, (String) started.getData().get("sessionId"));
-
-        // Nota vacía: la sesión arranca igual, pero no se guarda nota
-        Message blankNote = new Message("START_MONITORING", "req-start-blank");
-        blankNote.addData("sessionToken", token);
-        blankNote.addData("samplingRateHz", 1000);
-        blankNote.addData("channels", List.of(0, 1, 2, 3));
-        blankNote.addData("notes", "   ");
-        Message startedBlank = conn.send(blankNote);
-        assertEquals("ACK", startedBlank.getType());
-        assertEquals(Boolean.FALSE, startedBlank.getData().get("noteSaved"));
-        stopSession(conn, token, (String) startedBlank.getData().get("sessionId"));
-
-        // Sin nota (como hasta ahora)
-        String sessionId = startSession(conn, token);
-        stopSession(conn, token, sessionId);
-
         conn.close();
+
+        // El médico revisa la ficha de P001: ninguna nota con ese texto ni firmada por un paciente
+        ServerConnection doctorConn = new ServerConnection();
+        doctorConn.connect();
+        String doctorToken = doctorLogin(doctorConn);
+        Message request = new Message("GET_PATIENT_RECORD", "req-record-no-patient-note");
+        request.setPatientId("P001");
+        request.addData("sessionToken", doctorToken);
+        Message response = doctorConn.send(request);
+        assertEquals("ACK", response.getType());
+
+        for (Object item : (List<?>) response.getData().get("clinicalNotes")) {
+            Map<?, ?> note = (Map<?, ?>) item;
+            String observation = (String) note.get("observation");
+            String doctorId = (String) note.get("doctorId");
+            if (observation != null) {
+                assertFalse(observation.contains(noteText));
+            }
+            if (doctorId != null) {
+                assertFalse(doctorId.startsWith("Patient"));
+            }
+        }
+        doctorConn.close();
     }
 
     // Seguridad: un paciente no puede usar los comandos del médico
@@ -737,20 +799,18 @@ public class ConnectionTest {
         conn.close();
     }
 
-    // GET_PATIENT_RECORD: el médico ve la ficha completa, incluida la nota que el paciente dejó en START_MONITORING
+    // GET_PATIENT_RECORD: el médico ve la ficha completa
     @Test
-    public void testDoctorGetsPatientRecordWithNotes() throws Exception {
-        // P001 hace una prueba con una nota única
+    public void testDoctorGetsPatientRecord() throws Exception {
+        // P001 hace una prueba
         ServerConnection patientConn = new ServerConnection();
         patientConn.connect();
         String patientToken = login(patientConn, "P001");
-        String noteText = "Nota de test " + System.nanoTime();
 
         Message start = new Message("START_MONITORING", "req-start-record");
         start.addData("sessionToken", patientToken);
         start.addData("samplingRateHz", 1000);
         start.addData("channels", List.of(0, 1, 2, 3));
-        start.addData("notes", noteText);
         String sessionId = (String) patientConn.send(start).getData().get("sessionId");
         stopSession(patientConn, patientToken, sessionId);
         patientConn.close();
@@ -779,15 +839,6 @@ public class ConnectionTest {
             }
         }
         assertTrue(sessionFound);
-
-        boolean noteFound = false;
-        for (Object item : (List<?>) response.getData().get("clinicalNotes")) {
-            String observation = (String) ((Map<?, ?>) item).get("observation");
-            if (observation != null && observation.contains(noteText) && observation.contains(sessionId)) {
-                noteFound = true;    // la nota la guardó el servidor y lleva la sesión en el texto
-            }
-        }
-        assertTrue(noteFound);
 
         doctorConn.close();
     }

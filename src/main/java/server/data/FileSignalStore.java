@@ -205,7 +205,7 @@ public class FileSignalStore implements SignalStore {
     }
 
     /**
-     * TODO: Pijada que me ha dicho claude que meta, a ver, mola pero no es muy necesaria. Ya me decís si queréis que lo quite o no
+     * Convierte un nombre en un trozo de nombre de fichero seguro.
      * "José Núñez" -> "Jose_Nunez": sin tildes, espacios ni caracteres prohibidos en Windows. */
     static String sanitize(String name) {
         if (name == null) {

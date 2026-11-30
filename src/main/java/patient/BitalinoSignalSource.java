@@ -45,7 +45,8 @@ public class BitalinoSignalSource implements SignalSource{
             return false;
         }
         if(channels==null||channels.length!=REQUIRED_CHANNELS){
-            System.out.println("[BITalino]bitalino.channels must contain excatly "+REQUIRED_CHANNELS + " channels (EMG, ACC X, ACC Y, ACC Z). Check config.properties.");
+            System.out.println("[BITalino] bitalino.channels must contain exactly " + REQUIRED_CHANNELS
+                    + " channels (EMG and one accelerometer axis). Check config.properties.");
             return false;
         }
         try {
@@ -72,9 +73,7 @@ public class BitalinoSignalSource implements SignalSource{
             List<Integer> emgSamples = new ArrayList<>(frames.length);
             List<Integer> accSamples = new ArrayList<>(frames.length);
             for (Frame frame : frames) {
-                // Asignación de canales según configuración de Párkinson:
-                // Canal A1 (índice 0): EMG de rigidez muscular
-                // Canales A2, A3, A4 (índices 1, 2, 3): Acelerómetro X, Y, Z
+                // El canal configurado en primer lugar es EMG y el segundo, el acelerómetro.
                 emgSamples.add(frame.analog[activeChannels[0]]);
                 accSamples.add(frame.analog[activeChannels[1]]);
             }

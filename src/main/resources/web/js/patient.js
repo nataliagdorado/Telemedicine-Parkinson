@@ -17,16 +17,6 @@ function switchPatientTab(tab) {
     }
 }
 
-function selectSamplingRate(rate) {
-    document.getElementById("samplingRateSelect").value = rate;
-    document.querySelectorAll("#rateSegmented .seg-btn").forEach(btn => {
-        if (parseInt(btn.getAttribute("data-rate")) === rate) {
-            btn.classList.add("active");
-        } else {
-            btn.classList.remove("active");
-        }
-    });
-}
 function onLoginError(errorMsg) {
     const statusBox = document.getElementById("statusMessage");
     statusBox.style.color = "#e02424";
@@ -141,6 +131,9 @@ function onCaptureFinished(sessionId, status) {
     document.getElementById("sensorLed").style.background = "var(--color-accent)";
     document.getElementById("sensorStatusText").textContent = `Session #${sessionId} saved (${status})`;
     document.getElementById("sessionStorageBadge").innerHTML = `Saved: <strong>${sessionId}.csv (${status})</strong>`;
+    document.getElementById("recordingIndicator").classList.remove("is-recording");
+    document.getElementById("recordingIndicatorText").textContent =
+        "Recording complete · Signal saved; live signal is not displayed";
 }
 
 function onCaptureError(errMsg) {
@@ -151,6 +144,9 @@ function onCaptureError(errMsg) {
     btn.textContent = "Start Signal Capture";
     btn.style.background = "var(--color-accent)";
     document.getElementById("sensorStatusText").textContent = "Error: " + errMsg;
+    document.getElementById("recordingIndicator").classList.remove("is-recording");
+    document.getElementById("recordingIndicatorText").textContent =
+        "Recording not active · Live signal is not displayed";
 }
 
 
@@ -169,43 +165,4 @@ function startRecordingClock(maxDuration) {
 
 function stopRecordingVisuals() {
     clearInterval(captureTimerInterval);
-    cancelAnimationFrame(waveAnimFrame);
-}
-
-function startLiveWaveformAnimation() {
-    const canvas = document.getElementById("liveSignalCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    let phase = 0;
-
-    function draw() {
-        if (!isCapturingSignal) return;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Línea base sutil
-        ctx.strokeStyle = "rgba(255,255,255,0.06)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, canvas.height / 2);
-        ctx.lineTo(canvas.width, canvas.height / 2);
-        ctx.stroke();
-
-        // Onda EMG / Temblor Parkinsónico (5 Hz) en color acento lila
-        ctx.strokeStyle = "rgb(198, 124, 211)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-
-        for (let x = 0; x < canvas.width; x++) {
-            const tremorWave = Math.sin((x + phase) * 0.08) * 28;
-            const emgBurst = Math.sin((x + phase * 1.6) * 0.35) * 14;
-            const y = (canvas.height / 2) + tremorWave + emgBurst;
-            if (x === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-
-        phase += 4;
-        waveAnimFrame = requestAnimationFrame(draw);
-    }
-    draw();
 }
