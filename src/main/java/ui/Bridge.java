@@ -216,7 +216,7 @@ public class Bridge {
 
 
 
-    public void startSignalCapture(int durationSeconds, String trialNotes) {
+    public void startSignalCapture(int durationSeconds) {
         if (activeController != null && activeController.isRunning()) {
             return;
         }
@@ -266,9 +266,6 @@ public class Bridge {
                 startMsg.addData("sessionToken", this.currentToken);
                 startMsg.addData("samplingRateHz", rate);
                 startMsg.addData("channels", java.util.Arrays.stream(activeChannels).boxed().toList());
-                if (trialNotes != null && !trialNotes.isBlank()) {
-                    startMsg.addData("notes", trialNotes.trim());   // la nota la guarda el servidor
-                }
 
                 Message startResp = monitoringConnection.send(startMsg);
                 if ("ERROR".equalsIgnoreCase(startResp.getType())) {

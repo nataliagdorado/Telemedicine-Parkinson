@@ -229,15 +229,15 @@ function saveProfileChanges() {
 
 function toggleSignalCapture() {
     // RAMA 1: Si NO está grabando, arranca la captura
-    // Lee del DOM la duración (seg) y las notas de la sesión
+    // Lee del DOM la duración (seg) de la sesión
     if (!isCapturingSignal) {
         const duration = parseInt(document.getElementById("durationSelect").value);
-        const notes = document.getElementById("recordingNotesInput").value.trim();
+
 
         // Comprueba que el puente con Java existe y llama al metodo Java startSignalCapture()
         if (window.javaBridge && typeof window.javaBridge.startSignalCapture === "function") {
             document.getElementById("sensorStatusText").textContent = "Connecting to BITalino & Server...";
-            window.javaBridge.startSignalCapture(duration, notes);
+            window.javaBridge.startSignalCapture(duration);
         }
     } else {
 
