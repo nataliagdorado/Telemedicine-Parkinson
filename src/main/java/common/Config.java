@@ -23,9 +23,13 @@ public class Config {
     public static String get(String key, String defaultValue) {
         String override = System.getProperty(key);
         if (override != null) {
-            return override;
+            return override.trim();
         }
-        return properties.getProperty(key, defaultValue);
+        String value = properties.getProperty(key);
+        if (value == null) {
+            return defaultValue;
+        }
+        return value.trim();   //Properties.load conserva los espacios del final: "bitalino   " != "bitalino"
     }
 
     public static int getInt(String key, int defaultValue) {

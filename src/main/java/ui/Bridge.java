@@ -289,13 +289,18 @@ public class Bridge {
                         activeChannels
                 );
 
-                Thread recordingThread = new Thread(activeController, "BITalino-Recording-Thread");
-                recordingThread.start();
+                //El Bridge se apunta como oyente ANTES de arrancar el hilo, para no perder el primer bloque
+                activeController.setBlockListener(block -> pushLiveBlock(block));
 
+                //MOVIDO ARRIBA: onCaptureStarted limpia el canvas, asi que debe entrar en la cola de JavaFX
+                //ANTES que el primer onLiveBlock. runLater ejecuta las tareas en el orden en que llegan
                 Platform.runLater(() -> {
                     webEngine.executeScript(String.format("onCaptureStarted('%s', %d, %d);",
                             sessionId, rate, durationSeconds));
                 });
+
+                Thread recordingThread = new Thread(activeController, "BITalino-Recording-Thread");
+                recordingThread.start();
 
                 recordingThread.join();
 
@@ -331,6 +336,14 @@ public class Bridge {
         }
     }
 
+    //Oyente de la sesion: lo ejecuta el HILO DE GRABACION cada vez que un bloque se guarda en el servidor.
+    //Convierte las muestras a JSON aquí y deja el dibujo en la cola del hilo de JavaFX
+    private void pushLiveBlock(SampleBlock block) {
+        String emgJson = MessageCodec.toJson(block.getEmgSamples());   //List<Integer> -> "[512,515,...]"
+        String accJson = MessageCodec.toJson(block.getAccSamples());
+        String script = "if (typeof onLiveBlock === 'function') { onLiveBlock(" + emgJson + ", " + accJson + "); }";
+        Platform.runLater(() -> webEngine.executeScript(script));
+    }
 
     // para enganchar con doctor
     public void loadDoctorCohort() {

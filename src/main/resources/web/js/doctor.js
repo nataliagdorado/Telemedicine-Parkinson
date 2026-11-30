@@ -242,6 +242,7 @@ function selectDuration(sec) {
 function onCaptureStarted(sessionId, rate, duration) {
     isCapturingSignal = true;
     elapsedSeconds = 0;
+    resetLiveSignal(rate);   // ventana = fs × 5 s y canvas vacío para la sesión nueva
 
     const btn = document.getElementById("btnStartCapture");
     btn.textContent = "Stop Recording";
@@ -253,7 +254,7 @@ function onCaptureStarted(sessionId, rate, duration) {
     const indicator = document.getElementById("recordingIndicator");
     indicator.classList.add("is-recording");
     document.getElementById("recordingIndicatorText").textContent =
-        "Recording in progress · Status indicator only, not live signal data";
+        "Recording in progress · Live signal below (last 5 s)";
     startRecordingClock(duration);
 }
 

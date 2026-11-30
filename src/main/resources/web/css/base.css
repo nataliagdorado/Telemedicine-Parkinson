@@ -1148,14 +1148,12 @@ body {
 
 #recordingIndicator {
     width: 100%;
-    height: 150px;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 12px;
-    background: #11141a;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 6px 2px;
+    margin-bottom: 10px;
     color: #94a3b8;
     font-size: 13px;
 }
@@ -1171,6 +1169,16 @@ body {
 #recordingIndicator.is-recording .recording-indicator-dot {
     background: #e11d48;
     box-shadow: 0 0 0 5px rgba(225, 29, 72, 0.16);
+}
+
+/* Lienzo de la señal en directo: hereda el aspecto que tenía el recuadro del indicador */
+#liveSignalCanvas {
+    width: 100%;
+    height: 280px;      /* misma proporción que width/height del HTML (1200x280) */
+    display: block;
+    background: #11141a;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .monitor-bottom-bar {

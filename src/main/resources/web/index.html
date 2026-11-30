@@ -259,8 +259,11 @@
 
                     <div class="recording-indicator" id="recordingIndicator" role="status" aria-live="polite">
                         <span class="recording-indicator-dot" aria-hidden="true"></span>
-                        <span id="recordingIndicatorText">Recording status only · Live signal is not displayed</span>
+                        <span id="recordingIndicatorText">Ready · Live signal will appear below while recording</span>
                     </div>
+
+                    <!-- Señal en directo: mitad superior EMG (A1), mitad inferior ACC (A5), últimos 5 s -->
+                    <canvas id="liveSignalCanvas" width="1200" height="280"></canvas>
 
                     <div class="monitor-bottom-bar">
                         <span>Channels: <strong>A1 (EMG) · A5 (ACC)</strong></span>

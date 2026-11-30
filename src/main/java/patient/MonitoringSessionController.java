@@ -7,6 +7,7 @@ package patient;
 import common.SampleBlock;
 import common.SessionInfo;
 import common.Message;
+import java.util.function.Consumer;
 
 
 import java.time.LocalDateTime;
@@ -41,6 +42,7 @@ public class MonitoringSessionController implements Runnable {
     private volatile EndReason endReason;
     private int requestCounter = 0;
     private volatile boolean running;
+    private volatile Consumer<SampleBlock> blockListener; //quien quiere ver los bloques en directo (la GUI); null si nadie
 
     public MonitoringSessionController(SignalSource signalSource, ServerConnection connection, String sessionToken, String patientId, String sessionId, int durationSeconds, int samplingRateHz, int[] channels) {
         this.signalSource = signalSource;
@@ -105,6 +107,7 @@ public class MonitoringSessionController implements Runnable {
                     break;
                 }
                 collectedSamples += block.getEmgSamples().size();   //se suman las muestras realmente recibidas (puede ser menos de BLOCK_SIZE)
+                notifyListener(block);   //el bloque ya esta en el servidor -> se muestra en la GUI
             }
 
             finish(reason);   //cierre controlado comun a todas las formas de terminar
@@ -187,6 +190,24 @@ public class MonitoringSessionController implements Runnable {
     //solo levanta la bandera; el bucle de run() la ve en su siguiente vuelta y termina de forma ordenada
     public void cancelRecording() {
         this.cancelRequested = true;
+    }
+
+    //Lo llama el Bridge ANTES de arrancar el hilo de grabacion para recibir los bloques en directo
+    public void setBlockListener(Consumer<SampleBlock> listener) {
+        this.blockListener = listener;
+    }
+
+    //Pasa a la GUI un bloque que ya esta guardado en el servidor. Si la vista falla, la grabacion NO se para
+    private void notifyListener(SampleBlock block) {
+        Consumer<SampleBlock> listener = blockListener;   //copia local: el campo podria cambiar entre el if y el accept
+        if (listener == null) {
+            return;   //nadie escucha (consola, tests): no se hace nada
+        }
+        try {
+            listener.accept(block);
+        } catch (RuntimeException e) {
+            System.out.println("[Monitoring] Live view error (recording continues): " + e.getMessage());
+        }
     }
 
     //Metadatos de la sesion (id, inicio, fin, estado) para mostrarlos al paciente o guardarlos

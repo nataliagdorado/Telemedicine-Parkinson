@@ -133,7 +133,7 @@ function onCaptureFinished(sessionId, status) {
     document.getElementById("sessionStorageBadge").innerHTML = `Saved: <strong>${sessionId}.csv (${status})</strong>`;
     document.getElementById("recordingIndicator").classList.remove("is-recording");
     document.getElementById("recordingIndicatorText").textContent =
-        "Recording complete · Signal saved; live signal is not displayed";
+        "Recording complete · Showing the last 5 s recorded";
 }
 
 function onCaptureError(errMsg) {
@@ -146,7 +146,7 @@ function onCaptureError(errMsg) {
     document.getElementById("sensorStatusText").textContent = "Error: " + errMsg;
     document.getElementById("recordingIndicator").classList.remove("is-recording");
     document.getElementById("recordingIndicatorText").textContent =
-        "Recording not active · Live signal is not displayed";
+        "Recording not active";
 }
 
 
@@ -165,4 +165,108 @@ function startRecordingClock(maxDuration) {
 
 function stopRecordingVisuals() {
     clearInterval(captureTimerInterval);
+}
+
+// ==========================================================================
+// SEÑAL EN DIRECTO DURANTE LA GRABACIÓN (paciente)
+// Java (Bridge.pushLiveBlock) llama a onLiveBlock ~10 veces/s con 100 muestras por canal
+// ==========================================================================
+const LIVE_WINDOW_SECONDS = 5;
+let liveWindowSamples = 5000;   // muestras visibles por canal = fs * 5 s; se recalcula en resetLiveSignal
+let liveEmg = [];
+let liveAcc = [];
+
+// Vacía la ventana al empezar una sesión nueva (la llamará onCaptureStarted en el paso 5)
+function resetLiveSignal(rate) {
+    liveWindowSamples = rate * LIVE_WINDOW_SECONDS;
+    liveEmg = [];
+    liveAcc = [];
+    drawLiveSignal();
+}
+
+function onLiveBlock(emgBlock, accBlock) {
+    appendToWindow(liveEmg, emgBlock);
+    appendToWindow(liveAcc, accBlock);
+    drawLiveSignal();
+}
+
+// Añade el bloque al final y quita del principio lo que sobre (ventana deslizante)
+function appendToWindow(windowArr, block) {
+    if (!block) {
+        return;   // bloque sin ese canal: no se añade nada
+    }
+    for (let i = 0; i < block.length; i++) {
+        windowArr.push(block[i]);
+    }
+    const excess = windowArr.length - liveWindowSamples;
+    if (excess > 0) {
+        windowArr.splice(0, excess);   // borra las 'excess' muestras más antiguas
+    }
+}
+
+function drawLiveSignal() {
+    const canvas = document.getElementById("liveSignalCanvas");
+    if (!canvas) {
+        return;
+    }
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Línea que separa los dos canales
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+
+    drawTrace(ctx, liveEmg, 0, h / 2, w, "rgb(198, 124, 211)", "A1 · EMG (ADC)");
+    drawTrace(ctx, liveAcc, h / 2, h / 2, w, "#38bdf8", "A5 · ACC (ADC)");
+}
+
+// Dibuja un canal en su franja [top, top + height] con autoescala sobre lo que se ve
+function drawTrace(ctx, samples, top, height, width, color, label) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+    ctx.font = "12px sans-serif";
+    ctx.fillText(label, 10, top + 16);
+    if (samples.length < 2) {
+        return;   // con menos de 2 puntos no hay línea que dibujar
+    }
+
+    // Mínimo y máximo de la ventana (con un bucle: Math.min(...array) con miles de elementos es frágil)
+    let min = samples[0];
+    let max = samples[0];
+    for (let i = 1; i < samples.length; i++) {
+        if (samples[i] < min) {
+            min = samples[i];
+        }
+        if (samples[i] > max) {
+            max = samples[i];
+        }
+    }
+    if (max === min) {   // señal plana: evita dividir entre 0
+        max += 10;
+        min -= 10;
+    }
+
+    const pad = 22;                                                   // margen arriba/abajo dentro de la franja
+    const drawH = height - pad * 2;
+    const stepX = width / (liveWindowSamples - 1);                    // eje de tiempo FIJO de 5 s
+    const every = Math.max(1, Math.floor(samples.length / width));    // ~1 punto por píxel (5000 → 1200 px: 1 de cada 4)
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < samples.length; i += every) {
+        const x = i * stepX;
+        const y = top + pad + drawH - ((samples[i] - min) / (max - min)) * drawH;
+        if (i === 0) {
+            ctx.moveTo(x, y);
+        } else {
+            ctx.lineTo(x, y);
+        }
+    }
+    ctx.stroke();
 }
