@@ -37,7 +37,7 @@ Hardware: **BITalino (r)evolution Board**. Units, processing steps and transmiss
 ```
 ┌────────────────────┐         TCP/IP          ┌─────────────────────┐
 │  TremorLink        │  ───────────────────▶   │  Hospital Server    │
-│  (Patient App)     │   application protocol  │                     │
+│(Patient/Doctor App)│   application protocol  │                     │
 │  + BITalino (BT)   │  ◀───────────────────   │  Admin interface    │
 └────────────────────┘                         │  Patient storage    │
         × N patients                           └─────────────────────┘
@@ -47,20 +47,21 @@ The patient app and the server are independent applications, so they can run on 
 
 ## Quick start
 
-**Requirements:** Java XX · Maven · BITalino (r)evolution paired via Bluetooth · Tested on Windows
+**Requirements:** Java 17 or later · Maven 3.8 + · BITalino (r)evolution paired via Bluetooth · Supported OS: Windows 10/11
 
 ```bash
-# Build
+# Build (run from project root folder)
 mvn clean package
 
 # 1. Start the hospital server
-java -jar target/SERVER.jar
+java -jar target/TremorLink-Server.jar
 
-# 2. Start the patient app (one per patient, can be on another computer)
-java -jar target/TREMORLINK.jar
+# 2. Start the patient/doctor app (one per user, can be on another computer)
+#The role (patient/doctor) is selected at LOGIN
+java -jar target/TremorLink.jar
 ```
-
-The server address, port and BITalino MAC address are set without changing the source code. See the [Administrator Manual](docs/ADMINISTRATOR_MANUAL.md) to configure the server and the [User Manual](docs/USER_MANUAL.md) to use the patient app.
+>Both applications must be launched from the project root folder, because they read 'config /config.properties'.
+> To use the real BITalino, set 'signal.source =bitalino' and 'bitalino.mac' in that same file.
 
 ## Repository structure
 
