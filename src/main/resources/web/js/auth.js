@@ -57,14 +57,18 @@ function onLoginSuccess(userId, role, token) {
     if (role === "PATIENT") {
         document.getElementById("patientDashboard").classList.remove("hidden");
         document.getElementById("topPatientBadge").textContent = "Patient ID: " + userId;
-        if (window.javaBridge && typeof window.javaBridge.loadPatientDashboardData === "function") {
-            window.javaBridge.loadPatientDashboardData();
-        }
+        refreshPatientDashboard();
     } else {
         document.getElementById("doctorDashboard").classList.remove("hidden");
         if (window.javaBridge && typeof window.javaBridge.loadDoctorCohort === "function") {
             window.javaBridge.loadDoctorCohort();
         }
+    }
+}
+
+function refreshPatientDashboard() {
+    if (window.javaBridge && typeof window.javaBridge.loadPatientDashboardData === "function") {
+        window.javaBridge.loadPatientDashboardData();
     }
 }
 

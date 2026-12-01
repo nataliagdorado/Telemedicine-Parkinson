@@ -43,6 +43,7 @@ function onReportResult(success) {
     if (success) {
         statusBox.style.color = "var(--color-accent)";
         statusBox.textContent = "✓ Reporte guardado en la base de datos.";
+        refreshPatientDashboard();
     } else {
         statusBox.style.color = "#e02424";
         statusBox.textContent = "Error al persistir el reporte.";
@@ -134,6 +135,7 @@ function onCaptureFinished(sessionId, status) {
     document.getElementById("recordingIndicator").classList.remove("is-recording");
     document.getElementById("recordingIndicatorText").textContent =
         "Recording complete · Showing the last 5 s recorded";
+    refreshPatientDashboard();
 }
 
 function onCaptureError(errMsg) {
